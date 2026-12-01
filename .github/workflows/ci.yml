@@ -4,17 +4,63 @@ name: CI
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
 jobs:
+  version-bump:
+    name: Validate PR title and bump version
+    if: github.head_ref == 'dev'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      head_sha: ${{ steps.head.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 1
+      - name: Fetch base branch
+        run: git fetch origin main --depth=1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Compute and apply version bump
+        id: bump
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE_REF: origin/main
+        run: node scripts/run.mjs scripts/bump-version.ts
+      - name: Commit and push bumped version
+        if: steps.bump.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          git commit --no-verify -m "chore(release): ${{ steps.bump.outputs.version }}"
+          git push origin "HEAD:${{ github.head_ref }}"
+      - name: Record head SHA
+        id: head
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
   checks:
     name: Typecheck, lint, unit tests and build
+    needs: version-bump
     if: github.head_ref == 'dev'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version-bump.outputs.head_sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -28,10 +74,13 @@ jobs:
 
   integration:
     name: Integration tests (real VS Code)
-    needs: checks
+    needs: [version-bump, checks]
+    if: github.head_ref == 'dev'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version-bump.outputs.head_sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
