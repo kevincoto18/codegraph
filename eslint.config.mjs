@@ -14,6 +14,7 @@ export default defineConfig(
       'dist-test/**',
       'node_modules/**',
       'samples/**',
+      'planning/**',
       '*.vsix',
       '.vscode-test/**',
     ],

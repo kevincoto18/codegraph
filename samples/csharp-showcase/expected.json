@@ -1,0 +1,469 @@
+{
+  "$comment": "Ground truth for scripts/eval-sample.ts; see README.md for the rules.",
+  "functions": {
+    "src/Config/Settings.cs": [
+      "Settings.constructor",
+      "Settings.FromEnv",
+      "Settings.Load",
+      "Settings.Read",
+      "Settings.WithCurrency"
+    ],
+    "src/Domain/Money.cs": [
+      "Money.constructor",
+      "Money.Of",
+      "Money.Add",
+      "Money.Scaled",
+      "Money.CheckSameCurrency"
+    ],
+    "src/Domain/OrderStatus.cs": ["OrderStatusExtensions.Label", "OrderStatusExtensions.IsFinal"],
+    "src/Domain/OrderLine.cs": ["OrderLine.Subtotal"],
+    "src/Domain/Order.cs": [
+      "Order.constructor",
+      "Order.Lines",
+      "Order.IsEmpty",
+      "Order.Create",
+      "Order.AddLine",
+      "Order.Total",
+      "Order.Summary",
+      "Order.ReplaceLines",
+      "Order.MarkPaid",
+      "Order.Meta.Describe"
+    ],
+    "src/Domain/Registry.cs": [
+      "Registry.Count",
+      "Registry.Register",
+      "Registry.Find",
+      "Registry.FindOr"
+    ],
+    "src/Events/EventBus.cs": ["EventBus.Subscribe", "EventBus.Publish", "EventBus.Dispatch"],
+    "src/Ports/IOrderRepository.cs": [
+      "IOrderRepository.Save",
+      "IOrderRepository.Get",
+      "IOrderRepository.ListPending"
+    ],
+    "src/Ports/INotifier.cs": ["INotifier.Send", "INotifier.SendAll"],
+    "src/Ports/PaymentGateway.cs": [
+      "PaymentGateway.Charge",
+      "PaymentGateway.Refund",
+      "PaymentGateway.Log"
+    ],
+    "src/Adapters/Session.cs": [
+      "Session.constructor",
+      "Session.Begin",
+      "Session.Add",
+      "Session.Find",
+      "Session.Dispose",
+      "Session.EnsureOpen"
+    ],
+    "src/Adapters/SqlOrderRepository.cs": [
+      "SqlOrderRepository.constructor",
+      "SqlOrderRepository.Save",
+      "SqlOrderRepository.Get",
+      "SqlOrderRepository.ListPending",
+      "SqlOrderRepository.OpenSession"
+    ],
+    "src/Adapters/LoggingSupport.cs": ["LoggingSupport.Log"],
+    "src/Adapters/Notifiers.cs": [
+      "EmailNotifier.constructor",
+      "EmailNotifier.Send",
+      "EmailNotifier.Format",
+      "SmsNotifier.constructor",
+      "SmsNotifier.Send",
+      "SmsNotifier.Shorten",
+      "CompositeNotifier.constructor",
+      "CompositeNotifier.Send"
+    ],
+    "src/Adapters/Gateways.cs": [
+      "StripeGateway.constructor",
+      "StripeGateway.Charge",
+      "StripeGateway.Payload",
+      "StripeGateway.Request",
+      "FakeGateway.Charge"
+    ],
+    "src/Utils/Text.cs": ["Text.Slugify", "Text.Truncate", "Text.Normalize"],
+    "src/Utils/Timing.cs": ["Timing.Timed", "Timing.TimedAsync", "Timing.Retry", "Timing.Report"],
+    "src/Services/Pricing.cs": [
+      "Pricing.PercentOff",
+      "Pricing.BulkRule",
+      "Pricing.LineKey",
+      "Pricing.ApplyDiscounts",
+      "Pricing.Cheapest"
+    ],
+    "src/Services/OrderService.cs": [
+      "OrderService.constructor",
+      "OrderService.PendingCount",
+      "OrderService.Create",
+      "OrderService.Validate",
+      "OrderService.PlaceOrder",
+      "OrderService.PlaceOrderAsync",
+      "OrderService.Charge",
+      "OrderService.ReserveStockAsync",
+      "OrderService.Item.constructor"
+    ],
+    "src/Services/Reporting.cs": [
+      "Reporting.StatusCounts",
+      "Reporting.Describe",
+      "Reporting.DailyReport"
+    ],
+    "src/Container.cs": [
+      "Container.constructor",
+      "Container.Payments",
+      "Container.BuildDefault",
+      "Container.BuildService",
+      "Container.CreateGateway"
+    ],
+    "src/Application.cs": [
+      "Application.constructor",
+      "Application.Create",
+      "Application.Place",
+      "Application.Report"
+    ],
+    "src/Api.cs": ["Api.constructor", "Api.Route", "Api.Get", "Api.Post", "Api.CreateOrder"],
+    "tests/OrderServiceTests.cs": [
+      "OrderServiceTests.Run",
+      "OrderServiceTests.PlaceOrderChargesAndNotifies",
+      "OrderServiceTests.EmptyOrderHasNoLines",
+      "FakeRepository.Save",
+      "FakeRepository.Get",
+      "FakeRepository.ListPending",
+      "FakeNotifier.Send",
+      "FakeGateway.Charge"
+    ]
+  },
+  "imports": {
+    "src/Domain/OrderLine.cs": ["src/Domain/Money.cs"],
+    "src/Domain/Order.cs": [
+      "src/Domain/Money.cs",
+      "src/Domain/OrderLine.cs",
+      "src/Domain/OrderStatus.cs"
+    ],
+    "src/Events/EventBus.cs": ["src/Events/OrderPlaced.cs"],
+    "src/Ports/IOrderRepository.cs": ["src/Domain/Order.cs"],
+    "src/Ports/PaymentGateway.cs": ["src/Domain/Money.cs"],
+    "src/Adapters/SqlOrderRepository.cs": [
+      "src/Adapters/Session.cs",
+      "src/Domain/Order.cs",
+      "src/Domain/OrderStatus.cs",
+      "src/Ports/IOrderRepository.cs"
+    ],
+    "src/Adapters/Notifiers.cs": ["src/Adapters/LoggingSupport.cs", "src/Ports/INotifier.cs"],
+    "src/Adapters/Gateways.cs": ["src/Domain/Money.cs", "src/Ports/PaymentGateway.cs"],
+    "src/Services/Pricing.cs": ["src/Domain/Money.cs", "src/Domain/OrderLine.cs"],
+    "src/Services/OrderService.cs": [
+      "src/Container.cs",
+      "src/Domain/Order.cs",
+      "src/Domain/OrderLine.cs",
+      "src/Events/EventBus.cs",
+      "src/Events/OrderPlaced.cs",
+      "src/Ports/INotifier.cs",
+      "src/Ports/IOrderRepository.cs",
+      "src/Ports/PaymentGateway.cs",
+      "src/Services/Pricing.cs",
+      "src/Utils/Timing.cs"
+    ],
+    "src/Services/Reporting.cs": [
+      "src/Domain/Order.cs",
+      "src/Domain/OrderStatus.cs",
+      "src/Ports/IOrderRepository.cs",
+      "src/Utils/Text.cs"
+    ],
+    "src/Container.cs": [
+      "src/Adapters/Gateways.cs",
+      "src/Adapters/Notifiers.cs",
+      "src/Adapters/SqlOrderRepository.cs",
+      "src/Config/Settings.cs",
+      "src/Domain/Registry.cs",
+      "src/Ports/INotifier.cs",
+      "src/Ports/PaymentGateway.cs",
+      "src/Services/OrderService.cs",
+      "src/Services/Pricing.cs"
+    ],
+    "src/Application.cs": [
+      "src/Container.cs",
+      "src/Domain/Order.cs",
+      "src/Services/OrderService.cs",
+      "src/Services/Reporting.cs",
+      "src/Utils/Timing.cs"
+    ],
+    "src/Program.cs": ["src/Application.cs", "src/Services/OrderService.cs"],
+    "src/Api.cs": ["src/Application.cs", "src/Domain/Order.cs", "src/Services/OrderService.cs"],
+    "tests/OrderServiceTests.cs": [
+      "src/Domain/Money.cs",
+      "src/Domain/Order.cs",
+      "src/Domain/OrderLine.cs",
+      "src/Ports/INotifier.cs",
+      "src/Ports/IOrderRepository.cs",
+      "src/Ports/PaymentGateway.cs",
+      "src/Services/OrderService.cs"
+    ]
+  },
+  "calls": {
+    "src/Config/Settings.cs#Settings.FromEnv": [
+      ["src/Config/Settings.cs#Settings.constructor", "constructor"],
+      ["src/Config/Settings.cs#Settings.Read", "implicit-static"]
+    ],
+    "src/Config/Settings.cs#Settings.Load": [
+      ["src/Config/Settings.cs#Settings.FromEnv", "implicit-static"]
+    ],
+    "src/Config/Settings.cs#Settings.WithCurrency": [
+      ["src/Config/Settings.cs#Settings.constructor", "constructor"]
+    ],
+    "src/Domain/Money.cs#Money.Of": [["src/Domain/Money.cs#Money.constructor", "constructor"]],
+    "src/Domain/Money.cs#Money.Add": [
+      ["src/Domain/Money.cs#Money.CheckSameCurrency", "implicit-static"],
+      ["src/Domain/Money.cs#Money.constructor", "constructor"]
+    ],
+    "src/Domain/Money.cs#Money.Scaled": [["src/Domain/Money.cs#Money.constructor", "constructor"]],
+    "src/Domain/OrderLine.cs#OrderLine.Subtotal": [
+      ["src/Domain/Money.cs#Money.Scaled", "record-property"]
+    ],
+    "src/Domain/Order.cs#Order.Create": [["src/Domain/Order.cs#Order.constructor", "constructor"]],
+    "src/Domain/Order.cs#Order.AddLine": [["src/Domain/Money.cs#Money.Of", "static-method"]],
+    "src/Domain/Order.cs#Order.Total": [
+      ["src/Domain/Money.cs#Money.Of", "static-method"],
+      ["src/Domain/Money.cs#Money.Add", "var-inference"],
+      ["src/Domain/OrderLine.cs#OrderLine.Subtotal", "loop-variable"]
+    ],
+    "src/Domain/Order.cs#Order.Summary": [
+      ["src/Domain/OrderStatus.cs#OrderStatusExtensions.Label", "extension-method"],
+      ["src/Domain/Order.cs#Order.Total", "implicit-this"]
+    ],
+    "src/Domain/Registry.cs#Registry.FindOr": [
+      ["src/Domain/Registry.cs#Registry.Find", "implicit-this"]
+    ],
+    "src/Events/EventBus.cs#EventBus.Publish": [
+      ["src/Events/EventBus.cs#EventBus.Dispatch", "implicit-static"]
+    ],
+    "src/Ports/INotifier.cs#INotifier.SendAll": [
+      ["src/Ports/INotifier.cs#INotifier.Send", "default-method"],
+      ["src/Adapters/Notifiers.cs#EmailNotifier.Send", "interface-implementation"],
+      ["src/Adapters/Notifiers.cs#SmsNotifier.Send", "interface-implementation"],
+      ["src/Adapters/Notifiers.cs#CompositeNotifier.Send", "interface-implementation"],
+      ["tests/OrderServiceTests.cs#FakeNotifier.Send", "interface-implementation"]
+    ],
+    "src/Ports/PaymentGateway.cs#PaymentGateway.Refund": [
+      ["src/Ports/PaymentGateway.cs#PaymentGateway.Log", "implicit-this"]
+    ],
+    "src/Adapters/Session.cs#Session.Add": [
+      ["src/Adapters/Session.cs#Session.EnsureOpen", "implicit-this"]
+    ],
+    "src/Adapters/Session.cs#Session.Find": [
+      ["src/Adapters/Session.cs#Session.EnsureOpen", "implicit-this"]
+    ],
+    "src/Adapters/SqlOrderRepository.cs#SqlOrderRepository.Save": [
+      ["src/Adapters/SqlOrderRepository.cs#SqlOrderRepository.OpenSession", "implicit-this"],
+      ["src/Adapters/Session.cs#Session.Add", "using-statement"]
+    ],
+    "src/Adapters/SqlOrderRepository.cs#SqlOrderRepository.Get": [
+      ["src/Adapters/SqlOrderRepository.cs#SqlOrderRepository.OpenSession", "implicit-this"],
+      ["src/Adapters/Session.cs#Session.Find", "using-declaration"]
+    ],
+    "src/Adapters/SqlOrderRepository.cs#SqlOrderRepository.ListPending": [
+      ["src/Domain/Order.cs#Order.Total", "lambda-parameter"]
+    ],
+    "src/Adapters/SqlOrderRepository.cs#SqlOrderRepository.OpenSession": [
+      ["src/Adapters/Session.cs#Session.constructor", "constructor"],
+      ["src/Adapters/Session.cs#Session.Begin", "chained-call"]
+    ],
+    "src/Adapters/Notifiers.cs#EmailNotifier.Send": [
+      ["src/Adapters/Notifiers.cs#EmailNotifier.Format", "implicit-this"],
+      ["src/Adapters/LoggingSupport.cs#LoggingSupport.Log", "inherited"]
+    ],
+    "src/Adapters/Notifiers.cs#SmsNotifier.constructor": [
+      ["src/Adapters/Notifiers.cs#EmailNotifier.constructor", "base"]
+    ],
+    "src/Adapters/Notifiers.cs#SmsNotifier.Send": [
+      ["src/Adapters/Notifiers.cs#EmailNotifier.Send", "base"],
+      ["src/Adapters/Notifiers.cs#SmsNotifier.Shorten", "implicit-this"]
+    ],
+    "src/Adapters/Notifiers.cs#CompositeNotifier.Send": [
+      ["src/Ports/INotifier.cs#INotifier.Send", "loop-variable"],
+      ["src/Adapters/Notifiers.cs#EmailNotifier.Send", "interface-implementation"],
+      ["src/Adapters/Notifiers.cs#SmsNotifier.Send", "interface-implementation"],
+      ["tests/OrderServiceTests.cs#FakeNotifier.Send", "interface-implementation"]
+    ],
+    "src/Adapters/Gateways.cs#StripeGateway.Charge": [
+      ["src/Adapters/Gateways.cs#StripeGateway.Payload", "implicit-this"],
+      ["src/Adapters/Gateways.cs#StripeGateway.Request", "implicit-this"]
+    ],
+    "src/Adapters/Gateways.cs#StripeGateway.Payload": [
+      ["src/Domain/Money.cs#Money.Scaled", "parameter-type"]
+    ],
+    "src/Adapters/Gateways.cs#StripeGateway.Request": [
+      ["src/Ports/PaymentGateway.cs#PaymentGateway.Log", "inherited"]
+    ],
+    "src/Utils/Text.cs#Text.Slugify": [["src/Utils/Text.cs#Text.Normalize", "implicit-static"]],
+    "src/Utils/Timing.cs#Timing.Timed": [["src/Utils/Timing.cs#Timing.Report", "implicit-static"]],
+    "src/Utils/Timing.cs#Timing.TimedAsync": [
+      ["src/Utils/Timing.cs#Timing.Report", "implicit-static"]
+    ],
+    "src/Utils/Timing.cs#Timing.Retry": [["src/Utils/Timing.cs#Timing.Report", "implicit-static"]],
+    "src/Services/Pricing.cs": [
+      ["src/Services/Pricing.cs#Pricing.PercentOff", "field-initializer"]
+    ],
+    "src/Services/Pricing.cs#Pricing.PercentOff": [
+      ["src/Domain/Money.cs#Money.Scaled", "record-property"]
+    ],
+    "src/Services/Pricing.cs#Pricing.BulkRule": [
+      ["src/Services/Pricing.cs#Pricing.PercentOff", "lambda-body"]
+    ],
+    "src/Services/Pricing.cs#Pricing.LineKey": [
+      ["src/Domain/OrderLine.cs#OrderLine.Subtotal", "parameter-type"]
+    ],
+    "src/Services/Pricing.cs#Pricing.ApplyDiscounts": [
+      ["src/Services/Pricing.cs#Pricing.LineKey", "method-group"]
+    ],
+    "src/Services/Pricing.cs#Pricing.Cheapest": [
+      ["src/Domain/OrderLine.cs#OrderLine.Subtotal", "lambda-parameter"]
+    ],
+    "src/Services/OrderService.cs#OrderService.PendingCount": [
+      ["src/Ports/IOrderRepository.cs#IOrderRepository.ListPending", "field-type"],
+      [
+        "src/Adapters/SqlOrderRepository.cs#SqlOrderRepository.ListPending",
+        "interface-implementation"
+      ],
+      ["tests/OrderServiceTests.cs#FakeRepository.ListPending", "interface-implementation"]
+    ],
+    "src/Services/OrderService.cs#OrderService.Create": [
+      ["src/Services/OrderService.cs#OrderService.constructor", "constructor"],
+      ["src/Container.cs#Container.Payments", "property"]
+    ],
+    "src/Services/OrderService.cs#OrderService.PlaceOrder": [
+      ["src/Services/OrderService.cs#OrderService.Validate", "implicit-static"],
+      ["src/Domain/Order.cs#Order.constructor", "constructor"],
+      ["src/Domain/Order.cs#Order.AddLine", "var-inference"],
+      ["src/Domain/Order.cs#Order.ReplaceLines", "var-inference"],
+      ["src/Services/Pricing.cs#Pricing.ApplyDiscounts", "static-method"],
+      ["src/Domain/Order.cs#Order.Lines", "property"],
+      ["src/Ports/IOrderRepository.cs#IOrderRepository.Save", "field-type"],
+      ["src/Adapters/SqlOrderRepository.cs#SqlOrderRepository.Save", "interface-implementation"],
+      ["tests/OrderServiceTests.cs#FakeRepository.Save", "interface-implementation"],
+      ["src/Services/OrderService.cs#OrderService.Charge", "implicit-this"],
+      ["src/Ports/INotifier.cs#INotifier.Send", "field-type"],
+      ["src/Adapters/Notifiers.cs#EmailNotifier.Send", "interface-implementation"],
+      ["src/Adapters/Notifiers.cs#SmsNotifier.Send", "interface-implementation"],
+      ["src/Adapters/Notifiers.cs#CompositeNotifier.Send", "interface-implementation"],
+      ["tests/OrderServiceTests.cs#FakeNotifier.Send", "interface-implementation"],
+      ["src/Domain/Order.cs#Order.Summary", "var-inference"],
+      ["src/Events/EventBus.cs#EventBus.Publish", "static-method"],
+      ["src/Domain/Order.cs#Order.Total", "var-inference"],
+      ["src/Domain/Order.cs#Order.MarkPaid", "var-inference"]
+    ],
+    "src/Services/OrderService.cs#OrderService.PlaceOrderAsync": [
+      ["src/Services/OrderService.cs#OrderService.ReserveStockAsync", "implicit-static"],
+      ["src/Utils/Timing.cs#Timing.TimedAsync", "static-method"],
+      ["src/Services/OrderService.cs#OrderService.PlaceOrder", "lambda-body"]
+    ],
+    "src/Services/OrderService.cs#OrderService.Charge": [
+      ["src/Utils/Timing.cs#Timing.Retry", "static-method"],
+      ["src/Ports/PaymentGateway.cs#PaymentGateway.Charge", "field-type"],
+      ["src/Adapters/Gateways.cs#StripeGateway.Charge", "abstract-implementation"],
+      ["src/Adapters/Gateways.cs#FakeGateway.Charge", "abstract-implementation"],
+      ["tests/OrderServiceTests.cs#FakeGateway.Charge", "abstract-implementation"],
+      ["src/Domain/Order.cs#Order.Total", "lambda-body"]
+    ],
+    "src/Services/Reporting.cs#Reporting.StatusCounts": [
+      ["src/Ports/IOrderRepository.cs#IOrderRepository.ListPending", "parameter-type"],
+      [
+        "src/Adapters/SqlOrderRepository.cs#SqlOrderRepository.ListPending",
+        "interface-implementation"
+      ],
+      ["tests/OrderServiceTests.cs#FakeRepository.ListPending", "interface-implementation"],
+      ["src/Domain/OrderStatus.cs#OrderStatusExtensions.Label", "extension-method"]
+    ],
+    "src/Services/Reporting.cs#Reporting.Describe": [
+      ["src/Domain/OrderStatus.cs#OrderStatusExtensions.Label", "extension-method"],
+      ["src/Utils/Text.cs#Text.Slugify", "static-method"],
+      ["src/Domain/Order.cs#Order.Summary", "parameter-type"],
+      ["src/Utils/Text.cs#Text.Truncate", "extension-method"]
+    ],
+    "src/Services/Reporting.cs#Reporting.DailyReport": [
+      ["src/Ports/IOrderRepository.cs#IOrderRepository.ListPending", "parameter-type"],
+      [
+        "src/Adapters/SqlOrderRepository.cs#SqlOrderRepository.ListPending",
+        "interface-implementation"
+      ],
+      ["tests/OrderServiceTests.cs#FakeRepository.ListPending", "interface-implementation"],
+      ["src/Services/Reporting.cs#Reporting.Describe", "method-group"],
+      ["src/Domain/Order.cs#Order.Meta.Describe", "nested-class"]
+    ],
+    "src/Container.cs#Container.constructor": [
+      ["src/Adapters/SqlOrderRepository.cs#SqlOrderRepository.constructor", "constructor"],
+      ["src/Adapters/Notifiers.cs#CompositeNotifier.constructor", "constructor"],
+      ["src/Adapters/Notifiers.cs#EmailNotifier.constructor", "constructor"],
+      ["src/Adapters/Notifiers.cs#SmsNotifier.constructor", "constructor"]
+    ],
+    "src/Container.cs#Container.Payments": [
+      ["src/Domain/Registry.cs#Registry.Find", "field-type"],
+      ["src/Domain/Registry.cs#Registry.Register", "field-type"],
+      ["src/Container.cs#Container.CreateGateway", "implicit-this"]
+    ],
+    "src/Container.cs#Container.BuildDefault": [
+      ["src/Container.cs#Container.constructor", "constructor"],
+      ["src/Config/Settings.cs#Settings.Load", "static-method"]
+    ],
+    "src/Container.cs#Container.BuildService": [
+      ["src/Services/OrderService.cs#OrderService.constructor", "constructor"],
+      ["src/Container.cs#Container.Payments", "property"],
+      ["src/Services/Pricing.cs#Pricing.BulkRule", "static-method"]
+    ],
+    "src/Container.cs#Container.CreateGateway": [
+      ["src/Adapters/Gateways.cs#StripeGateway.constructor", "constructor"]
+    ],
+    "src/Application.cs#Application.constructor": [
+      ["src/Container.cs#Container.BuildService", "parameter-type"]
+    ],
+    "src/Application.cs#Application.Create": [
+      ["src/Application.cs#Application.constructor", "constructor"],
+      ["src/Container.cs#Container.BuildDefault", "color-color"]
+    ],
+    "src/Application.cs#Application.Place": [
+      ["src/Services/OrderService.cs#OrderService.PlaceOrder", "property-type"],
+      ["src/Domain/Order.cs#Order.Summary", "var-inference"]
+    ],
+    "src/Application.cs#Application.Report": [
+      ["src/Utils/Timing.cs#Timing.Timed", "static-method"],
+      ["src/Services/Reporting.cs#Reporting.DailyReport", "lambda-body"]
+    ],
+    "src/Program.cs": [
+      ["src/Application.cs#Application.Create", "top-level"],
+      ["src/Application.cs#Application.Place", "var-inference"],
+      ["src/Services/OrderService.cs#OrderService.Item.constructor", "nested-class"],
+      ["src/Application.cs#Application.Report", "var-inference"]
+    ],
+    "src/Api.cs#Api.constructor": [
+      ["src/Api.cs#Api.Post", "implicit-this"],
+      ["src/Api.cs#Api.Get", "chained-call"],
+      ["src/Api.cs#Api.CreateOrder", "method-group"],
+      ["src/Application.cs#Application.Report", "lambda-body"]
+    ],
+    "src/Api.cs#Api.Get": [["src/Api.cs#Api.Route", "implicit-this"]],
+    "src/Api.cs#Api.Post": [["src/Api.cs#Api.Route", "implicit-this"]],
+    "src/Api.cs#Api.CreateOrder": [
+      ["src/Services/OrderService.cs#OrderService.PlaceOrder", "var-inference"],
+      ["src/Domain/Order.cs#Order.Summary", "var-inference"],
+      ["src/Services/OrderService.cs#OrderService.PendingCount", "property"]
+    ],
+    "tests/OrderServiceTests.cs#OrderServiceTests.Run": [
+      [
+        "tests/OrderServiceTests.cs#OrderServiceTests.PlaceOrderChargesAndNotifies",
+        "implicit-static"
+      ],
+      ["tests/OrderServiceTests.cs#OrderServiceTests.EmptyOrderHasNoLines", "implicit-static"]
+    ],
+    "tests/OrderServiceTests.cs#OrderServiceTests.PlaceOrderChargesAndNotifies": [
+      ["src/Services/OrderService.cs#OrderService.constructor", "constructor"],
+      ["src/Services/OrderService.cs#OrderService.Item.constructor", "nested-class"],
+      ["src/Services/OrderService.cs#OrderService.PlaceOrder", "var-inference"],
+      ["src/Domain/Order.cs#Order.Total", "var-inference"],
+      ["src/Services/OrderService.cs#OrderService.PendingCount", "property"]
+    ],
+    "tests/OrderServiceTests.cs#OrderServiceTests.EmptyOrderHasNoLines": [
+      ["src/Domain/Order.cs#Order.Create", "static-method"],
+      ["src/Domain/Order.cs#Order.IsEmpty", "property"]
+    ],
+    "tests/OrderServiceTests.cs#FakeGateway.Charge": [
+      ["src/Domain/Money.cs#Money.Scaled", "parameter-type"]
+    ]
+  }
+}

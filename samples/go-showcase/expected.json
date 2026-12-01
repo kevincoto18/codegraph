@@ -1,0 +1,362 @@
+{
+  "$comment": "Ground truth for scripts/eval-sample.ts; see README.md for the rules.",
+  "functions": {
+    "config/settings.go": ["FromEnv", "Load", "read", "Settings.WithCurrency"],
+    "domain/money.go": ["Of", "Money.Add", "Money.Scaled", "checkSameCurrency"],
+    "domain/status.go": ["Status.Label", "Status.String", "Status.IsFinal"],
+    "domain/line.go": ["OrderLine.Subtotal"],
+    "domain/order.go": [
+      "NewOrder",
+      "Order.AddLine",
+      "Order.Lines",
+      "Order.IsEmpty",
+      "Order.Total",
+      "Order.Summary",
+      "Order.ReplaceLines",
+      "Order.MarkPaid"
+    ],
+    "domain/registry.go": [
+      "NewRegistry",
+      "Registry.Register",
+      "Registry.Find",
+      "Registry.FindOr",
+      "Registry.Len"
+    ],
+    "events/bus.go": ["Subscribe", "Publish", "dispatch"],
+    "ports/ports.go": [
+      "OrderRepository.Save",
+      "OrderRepository.Get",
+      "OrderRepository.ListPending",
+      "Notifier.Send",
+      "PaymentGateway.Charge",
+      "SendAll"
+    ],
+    "adapters/session.go": [
+      "NewSession",
+      "Session.Begin",
+      "Session.Add",
+      "Session.Find",
+      "Session.Close",
+      "Session.ensureOpen"
+    ],
+    "adapters/sqlrepo.go": [
+      "NewSQLOrderRepository",
+      "SQLOrderRepository.Save",
+      "SQLOrderRepository.Get",
+      "SQLOrderRepository.ListPending",
+      "SQLOrderRepository.openSession",
+      "filter"
+    ],
+    "adapters/logging.go": ["Logger.Log"],
+    "adapters/notifiers.go": [
+      "NewEmailNotifier",
+      "EmailNotifier.Send",
+      "EmailNotifier.format",
+      "NewSMSNotifier",
+      "SMSNotifier.Send",
+      "SMSNotifier.shorten",
+      "NewCompositeNotifier",
+      "CompositeNotifier.Send"
+    ],
+    "adapters/gateways.go": [
+      "NewStripeGateway",
+      "StripeGateway.Charge",
+      "StripeGateway.payload",
+      "StripeGateway.request",
+      "FakeGateway.Charge"
+    ],
+    "util/text.go": ["Slugify", "normalize", "Truncate"],
+    "util/timing.go": ["Timed", "Retry", "report"],
+    "services/pricing.go": [
+      "PercentOff",
+      "BulkRule",
+      "LineKey",
+      "ApplyDiscounts",
+      "Cheapest",
+      "sortBy"
+    ],
+    "services/order_service.go": [
+      "NewOrderService",
+      "OrderService.PendingCount",
+      "validate",
+      "OrderService.PlaceOrder",
+      "OrderService.PlaceOrderAsync",
+      "OrderService.charge"
+    ],
+    "services/reporting.go": ["StatusCounts", "Describe", "DailyReport", "mapOrders"],
+    "services/order_service_test.go": [
+      "fakeRepository.Save",
+      "fakeRepository.Get",
+      "fakeRepository.ListPending",
+      "fakeNotifier.Send",
+      "FakeGateway.Charge",
+      "TestPlaceOrder",
+      "TestEmptyOrder"
+    ],
+    "app/container.go": [
+      "NewContainer",
+      "Container.Payments",
+      "Container.createGateway",
+      "Container.BuildService",
+      "BuildDefault"
+    ],
+    "app/application.go": ["New", "Create", "Application.Place", "Application.Report"],
+    "app/api.go": ["NewAPI", "API.route", "API.Get", "API.Post", "API.createOrder"],
+    "cmd/shop/main.go": ["init", "main"]
+  },
+  "imports": {
+    "domain/line.go": ["domain/money.go"],
+    "domain/order.go": ["domain/line.go", "domain/money.go", "domain/status.go"],
+    "ports/ports.go": ["domain/money.go", "domain/order.go"],
+    "adapters/sqlrepo.go": [
+      "adapters/session.go",
+      "domain/order.go",
+      "domain/status.go",
+      "ports/ports.go"
+    ],
+    "adapters/notifiers.go": ["adapters/logging.go", "ports/ports.go"],
+    "adapters/gateways.go": ["adapters/logging.go", "domain/money.go", "ports/ports.go"],
+    "services/pricing.go": ["domain/line.go", "domain/money.go"],
+    "services/order_service.go": [
+      "domain/order.go",
+      "events/bus.go",
+      "ports/ports.go",
+      "services/pricing.go",
+      "util/timing.go"
+    ],
+    "services/reporting.go": [
+      "domain/order.go",
+      "domain/status.go",
+      "ports/ports.go",
+      "util/text.go"
+    ],
+    "services/order_service_test.go": [
+      "domain/money.go",
+      "domain/order.go",
+      "services/order_service.go"
+    ],
+    "app/container.go": [
+      "adapters/gateways.go",
+      "adapters/notifiers.go",
+      "adapters/sqlrepo.go",
+      "config/settings.go",
+      "domain/registry.go",
+      "ports/ports.go",
+      "services/order_service.go",
+      "services/pricing.go"
+    ],
+    "app/application.go": [
+      "app/container.go",
+      "domain/order.go",
+      "services/order_service.go",
+      "services/reporting.go",
+      "util/timing.go"
+    ],
+    "app/api.go": ["app/application.go", "domain/order.go", "services/order_service.go"],
+    "cmd/shop/main.go": ["app/application.go", "services/order_service.go"]
+  },
+  "calls": {
+    "config/settings.go#FromEnv": [["config/settings.go#read", "same-package"]],
+    "config/settings.go#Load": [["config/settings.go#FromEnv", "same-package"]],
+    "domain/money.go#Money.Add": [["domain/money.go#checkSameCurrency", "same-package"]],
+    "domain/status.go#Status.String": [["domain/status.go#Status.Label", "receiver"]],
+    "domain/line.go#OrderLine.Subtotal": [["domain/money.go#Money.Scaled", "field-type"]],
+    "domain/order.go#Order.AddLine": [["domain/money.go#Of", "same-package"]],
+    "domain/order.go#Order.Total": [
+      ["domain/money.go#Of", "same-package"],
+      ["domain/money.go#Money.Add", "function-result"],
+      ["domain/line.go#OrderLine.Subtotal", "range-variable"]
+    ],
+    "domain/order.go#Order.Summary": [
+      ["domain/status.go#Status.Label", "field-type"],
+      ["domain/order.go#Order.Total", "receiver"]
+    ],
+    "domain/registry.go#Registry.FindOr": [["domain/registry.go#Registry.Find", "receiver"]],
+    "events/bus.go#Publish": [["events/bus.go#dispatch", "same-package"]],
+    "ports/ports.go#SendAll": [
+      ["ports/ports.go#Notifier.Send", "parameter-type"],
+      ["adapters/notifiers.go#EmailNotifier.Send", "interface-implementation"],
+      ["adapters/notifiers.go#SMSNotifier.Send", "interface-implementation"],
+      ["adapters/notifiers.go#CompositeNotifier.Send", "interface-implementation"],
+      ["services/order_service_test.go#fakeNotifier.Send", "interface-implementation"]
+    ],
+    "adapters/session.go#Session.Add": [["adapters/session.go#Session.ensureOpen", "receiver"]],
+    "adapters/session.go#Session.Find": [["adapters/session.go#Session.ensureOpen", "receiver"]],
+    "adapters/sqlrepo.go#SQLOrderRepository.Save": [
+      ["adapters/sqlrepo.go#SQLOrderRepository.openSession", "receiver"],
+      ["adapters/session.go#Session.Close", "defer"],
+      ["adapters/session.go#Session.Add", "function-result"]
+    ],
+    "adapters/sqlrepo.go#SQLOrderRepository.ListPending": [
+      ["adapters/sqlrepo.go#filter", "same-package"],
+      ["domain/order.go#Order.IsEmpty", "closure-parameter"]
+    ],
+    "adapters/sqlrepo.go#SQLOrderRepository.openSession": [
+      ["adapters/session.go#NewSession", "same-package"],
+      ["adapters/session.go#Session.Begin", "chained-call"]
+    ],
+    "adapters/notifiers.go#EmailNotifier.Send": [
+      ["adapters/notifiers.go#EmailNotifier.format", "receiver"],
+      ["adapters/logging.go#Logger.Log", "embedded-promoted"]
+    ],
+    "adapters/notifiers.go#NewSMSNotifier": [
+      ["adapters/notifiers.go#NewEmailNotifier", "same-package"]
+    ],
+    "adapters/notifiers.go#SMSNotifier.Send": [
+      ["adapters/notifiers.go#EmailNotifier.Send", "embedded-field"],
+      ["adapters/notifiers.go#SMSNotifier.shorten", "receiver"]
+    ],
+    "adapters/notifiers.go#CompositeNotifier.Send": [
+      ["ports/ports.go#Notifier.Send", "range-variable"],
+      ["adapters/notifiers.go#EmailNotifier.Send", "interface-implementation"],
+      ["adapters/notifiers.go#SMSNotifier.Send", "interface-implementation"],
+      ["services/order_service_test.go#fakeNotifier.Send", "interface-implementation"]
+    ],
+    "adapters/gateways.go#StripeGateway.Charge": [
+      ["adapters/gateways.go#StripeGateway.payload", "receiver"],
+      ["adapters/gateways.go#StripeGateway.request", "receiver"]
+    ],
+    "adapters/gateways.go#StripeGateway.payload": [
+      ["domain/money.go#Money.Scaled", "parameter-type"]
+    ],
+    "adapters/gateways.go#StripeGateway.request": [
+      ["adapters/logging.go#Logger.Log", "embedded-promoted"]
+    ],
+    "util/text.go#Slugify": [["util/text.go#normalize", "same-package"]],
+    "util/timing.go#Timed": [["util/timing.go#report", "closure"]],
+    "util/timing.go#Retry": [["util/timing.go#report", "same-package"]],
+    "services/pricing.go": [["services/pricing.go#PercentOff", "var-initializer"]],
+    "services/pricing.go#PercentOff": [["domain/money.go#Money.Scaled", "parameter-type"]],
+    "services/pricing.go#BulkRule": [["services/pricing.go#PercentOff", "closure"]],
+    "services/pricing.go#LineKey": [["domain/line.go#OrderLine.Subtotal", "parameter-type"]],
+    "services/pricing.go#ApplyDiscounts": [
+      ["services/pricing.go#sortBy", "same-package"],
+      ["services/pricing.go#LineKey", "function-value"]
+    ],
+    "services/pricing.go#Cheapest": [["domain/line.go#OrderLine.Subtotal", "range-variable"]],
+    "services/order_service.go#OrderService.PendingCount": [
+      ["ports/ports.go#OrderRepository.ListPending", "field-type"],
+      ["adapters/sqlrepo.go#SQLOrderRepository.ListPending", "interface-implementation"],
+      ["services/order_service_test.go#fakeRepository.ListPending", "interface-implementation"]
+    ],
+    "services/order_service.go#OrderService.PlaceOrder": [
+      ["services/order_service.go#validate", "same-package"],
+      ["domain/order.go#NewOrder", "package-function"],
+      ["domain/order.go#Order.AddLine", "function-result"],
+      ["domain/order.go#Order.ReplaceLines", "function-result"],
+      ["services/pricing.go#ApplyDiscounts", "same-package"],
+      ["domain/order.go#Order.Lines", "function-result"],
+      ["ports/ports.go#OrderRepository.Save", "field-type"],
+      ["adapters/sqlrepo.go#SQLOrderRepository.Save", "interface-implementation"],
+      ["services/order_service_test.go#fakeRepository.Save", "interface-implementation"],
+      ["services/order_service.go#OrderService.charge", "receiver"],
+      ["ports/ports.go#Notifier.Send", "field-type"],
+      ["adapters/notifiers.go#EmailNotifier.Send", "interface-implementation"],
+      ["adapters/notifiers.go#SMSNotifier.Send", "interface-implementation"],
+      ["adapters/notifiers.go#CompositeNotifier.Send", "interface-implementation"],
+      ["services/order_service_test.go#fakeNotifier.Send", "interface-implementation"],
+      ["domain/order.go#Order.Summary", "function-result"],
+      ["events/bus.go#Publish", "package-function"],
+      ["domain/order.go#Order.Total", "function-result"],
+      ["domain/order.go#Order.MarkPaid", "function-result"]
+    ],
+    "services/order_service.go#OrderService.PlaceOrderAsync": [
+      ["services/order_service.go#OrderService.PlaceOrder", "goroutine"]
+    ],
+    "services/order_service.go#OrderService.charge": [
+      ["util/timing.go#Retry", "package-function"],
+      ["ports/ports.go#PaymentGateway.Charge", "field-type"],
+      ["adapters/gateways.go#StripeGateway.Charge", "interface-implementation"],
+      ["adapters/gateways.go#FakeGateway.Charge", "interface-implementation"],
+      ["services/order_service_test.go#FakeGateway.Charge", "interface-implementation"],
+      ["domain/order.go#Order.Total", "closure"]
+    ],
+    "services/reporting.go#StatusCounts": [
+      ["ports/ports.go#OrderRepository.ListPending", "parameter-type"],
+      ["adapters/sqlrepo.go#SQLOrderRepository.ListPending", "interface-implementation"],
+      ["services/order_service_test.go#fakeRepository.ListPending", "interface-implementation"],
+      ["domain/status.go#Status.Label", "range-variable"]
+    ],
+    "services/reporting.go#Describe": [
+      ["domain/status.go#Status.Label", "parameter-type"],
+      ["util/text.go#Slugify", "package-function"],
+      ["util/text.go#Truncate", "package-function"],
+      ["domain/order.go#Order.Summary", "parameter-type"]
+    ],
+    "services/reporting.go#DailyReport": [
+      ["services/reporting.go#mapOrders", "same-package"],
+      ["ports/ports.go#OrderRepository.ListPending", "parameter-type"],
+      ["adapters/sqlrepo.go#SQLOrderRepository.ListPending", "interface-implementation"],
+      ["services/order_service_test.go#fakeRepository.ListPending", "interface-implementation"],
+      ["services/reporting.go#Describe", "function-value"]
+    ],
+    "services/order_service_test.go#FakeGateway.Charge": [
+      ["domain/money.go#Money.Scaled", "parameter-type"]
+    ],
+    "services/order_service_test.go#TestPlaceOrder": [
+      ["services/order_service.go#NewOrderService", "same-package"],
+      ["services/order_service.go#OrderService.PlaceOrder", "function-result"],
+      ["domain/order.go#Order.Total", "function-result"],
+      ["services/order_service.go#OrderService.PendingCount", "function-result"]
+    ],
+    "services/order_service_test.go#TestEmptyOrder": [
+      ["domain/order.go#NewOrder", "package-function"],
+      ["domain/order.go#Order.IsEmpty", "chained-call"]
+    ],
+    "app/container.go#NewContainer": [
+      ["adapters/sqlrepo.go#NewSQLOrderRepository", "package-function"],
+      ["adapters/notifiers.go#NewCompositeNotifier", "package-function"],
+      ["adapters/notifiers.go#NewEmailNotifier", "package-function"],
+      ["adapters/notifiers.go#NewSMSNotifier", "package-function"],
+      ["domain/registry.go#NewRegistry", "generic-instantiation"]
+    ],
+    "app/container.go#Container.Payments": [
+      ["domain/registry.go#Registry.Find", "field-type"],
+      ["domain/registry.go#Registry.Register", "field-type"],
+      ["app/container.go#Container.createGateway", "receiver"]
+    ],
+    "app/container.go#Container.createGateway": [
+      ["adapters/gateways.go#NewStripeGateway", "package-function"]
+    ],
+    "app/container.go#Container.BuildService": [
+      ["services/order_service.go#NewOrderService", "package-function"],
+      ["app/container.go#Container.Payments", "receiver"],
+      ["services/pricing.go#BulkRule", "package-function"]
+    ],
+    "app/container.go#BuildDefault": [
+      ["app/container.go#NewContainer", "same-package"],
+      ["config/settings.go#Load", "package-function"]
+    ],
+    "app/application.go#New": [["app/container.go#Container.BuildService", "parameter-type"]],
+    "app/application.go#Create": [
+      ["app/application.go#New", "same-package"],
+      ["app/container.go#BuildDefault", "same-package"]
+    ],
+    "app/application.go#Application.Place": [
+      ["services/order_service.go#OrderService.PlaceOrder", "field-type"],
+      ["domain/order.go#Order.Summary", "function-result"]
+    ],
+    "app/application.go#Application.Report": [
+      ["util/timing.go#Timed", "package-function"],
+      ["services/reporting.go#DailyReport", "closure"]
+    ],
+    "app/api.go#NewAPI": [
+      ["app/api.go#API.Post", "local-variable"],
+      ["app/api.go#API.Get", "chained-call"],
+      ["app/api.go#API.createOrder", "method-value"],
+      ["app/application.go#Application.Report", "closure"]
+    ],
+    "app/api.go#API.Get": [["app/api.go#API.route", "receiver"]],
+    "app/api.go#API.Post": [["app/api.go#API.route", "receiver"]],
+    "app/api.go#API.createOrder": [
+      ["services/order_service.go#OrderService.PlaceOrder", "field-chain"],
+      ["domain/order.go#Order.Summary", "function-result"],
+      ["services/order_service.go#OrderService.PendingCount", "field-chain"]
+    ],
+    "cmd/shop/main.go#main": [
+      ["app/application.go#Create", "package-function"],
+      ["app/application.go#Application.Place", "function-result"],
+      ["app/application.go#Application.Report", "function-result"]
+    ]
+  }
+}

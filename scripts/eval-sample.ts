@@ -21,7 +21,9 @@ async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const outIndex = args.indexOf('--out');
   const out = outIndex >= 0 ? args[outIndex + 1] : undefined;
-  const sample = args.find((arg, index) => !arg.startsWith('--') && index !== outIndex + 1);
+  const sample = args.find(
+    (arg, index) => !arg.startsWith('--') && (outIndex < 0 || index !== outIndex + 1),
+  );
   if (sample === undefined) {
     console.error(
       'Usage: node scripts/run.mjs scripts/eval-sample.ts <sample folder> [--out report.md]',
