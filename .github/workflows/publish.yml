@@ -1,42 +1,74 @@
 name: Publish
 
-# Publishes to the VS Code Marketplace when a version tag (v0.1.0, ...) is
-# pushed. Uses Marketplace Trusted Publishing (OpenID Connect): no token is
-# stored in the repository. See CONTRIBUTING.md > Releasing.
+# Publishes to the VS Code Marketplace when main receives a new version (or
+# when a v* tag is pushed manually). Uses Marketplace Trusted Publishing (OIDC):
+# no token is stored in the repository. See CONTRIBUTING.md > Releasing.
 on:
   push:
+    branches: [main]
     tags: ['v*']
 
 permissions:
   contents: read
 
+concurrency:
+  group: publish-${{ github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-latest
     permissions:
-      contents: write # create the GitHub release
+      contents: write # create tag and GitHub release
       id-token: write # Marketplace Trusted Publishing
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Check whether this version needs to be released
+        id: release
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag="v$version"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            if [ "$GITHUB_REF_NAME" != "$tag" ]; then
+              echo "Tag $GITHUB_REF_NAME does not match package.json ($tag)." >&2
+              exit 1
+            fi
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+          elif git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+            echo "Tag $tag already exists on origin; skipping release."
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v4
+        if: steps.release.outputs.should_publish == 'true'
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Check that the tag matches package.json
+        if: steps.release.outputs.should_publish == 'true'
+      - name: Tag release on main
+        if: steps.release.outputs.should_publish == 'true' && github.ref_type != 'tag'
         run: |
-          expected="v$(node -p "require('./package.json').version")"
-          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match package.json ($expected)." >&2
-            exit 1
-          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag "${{ steps.release.outputs.tag }}"
+          git push origin "${{ steps.release.outputs.tag }}"
       - name: Package
-        run: npx vsce package --out "codegraph-map-$GITHUB_REF_NAME.vsix"
+        if: steps.release.outputs.should_publish == 'true'
+        run: npx vsce package --out "codegraph-map-${{ steps.release.outputs.tag }}.vsix"
       - name: Publish to the VS Code Marketplace
-        run: npx vsce publish --oidc --packagePath "codegraph-map-$GITHUB_REF_NAME.vsix"
+        if: steps.release.outputs.should_publish == 'true'
+        run: npx vsce publish --oidc --packagePath "codegraph-map-${{ steps.release.outputs.tag }}.vsix"
       - name: Create the GitHub release
+        if: steps.release.outputs.should_publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create "$GITHUB_REF_NAME" "codegraph-map-$GITHUB_REF_NAME.vsix"
-          --title "$GITHUB_REF_NAME" --notes "See [CHANGELOG.md](CHANGELOG.md)."
+          gh release create "${{ steps.release.outputs.tag }}"
+          "codegraph-map-${{ steps.release.outputs.tag }}.vsix"
+          --title "${{ steps.release.outputs.tag }}"
+          --notes "See [CHANGELOG.md](CHANGELOG.md)."

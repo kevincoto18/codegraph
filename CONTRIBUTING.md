@@ -157,11 +157,16 @@ the graph) and on a multi-root workspace with the Python and Go samples.
 
 ## Releasing
 
-1. Update `CHANGELOG.md` and the `version` in `package.json`.
-2. `npm run package` builds `codegraph-map-<version>.vsix` locally for a last check.
-3. Push a tag `v<version>`: the **Publish** workflow publishes to the VS Code
-   Marketplace with Trusted Publishing (no token stored) and attaches the
-   `.vsix` to a GitHub release.
+Releases are automated through pull requests from `dev` into `main`:
+
+1. Start the PR title with one of the supported prefixes (optional `(scope)` is allowed):
+   - `major:` — major feature (`0.X.0`, resets patch to `0`)
+   - `minor:` or `fix:` — minor feature or fix (`0.0.X`)
+   - `breaking:` — breaking release (`X.0.0`)
+   - `chore:`, `docs:`, `ci:`, or `skip:` — no version bump
+2. CI computes the target version from `main`, updates `package.json` and `package-lock.json` on `dev`, and runs all checks against the bumped commit.
+3. Merging to `main` automatically tags `v<version>` (if not already tagged), publishes to the VS Code Marketplace with Trusted Publishing (no token stored), and creates a GitHub release with the `.vsix` attached.
+4. Update [`CHANGELOG.md`](CHANGELOG.md) manually when preparing release notes. For a local check, `npm run package` builds `codegraph-map-<version>.vsix`.
 
 ## Roadmap
 
