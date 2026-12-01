@@ -6,6 +6,33 @@ All notable changes to CodeGraph Map are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Much more precise TypeScript and JavaScript graphs.** Calls are resolved
+  with types across files: annotated parameters, fields and constructor
+  parameter properties, local and loop variables, declared and returned types,
+  chained calls (`repo.open().begin()`), inheritance and `super`, getters,
+  generics (`Registry<Repo>`, `extends Base<Order>`), `Map`/`Set`/arrays,
+  callbacks typed by the callee's signature (`withSession(url, (s) => s.add())`)
+  or by the array they iterate (`items.forEach((item) => item.save())`).
+  `new X()` points to the constructor, a call through an interface or abstract
+  method also points to every implementation, and calls through barrel
+  re-exports (`export *`, `export { a as b } from`, `export * as ns from`)
+  reach the real function. Functions passed as values, decorators, JSX
+  components, object-literal handlers, `.bind(this)` and module-level code
+  are connections too; `import()` is an import. On a reference sample
+  (`samples/typescript-showcase`) the share of calls found goes from 29 % to
+  100 %, with no wrong connection; on real projects it matches the TypeScript
+  type checker on 96–100 % of its calls.
+- TypeScript interface methods, abstract methods, getters and the methods of
+  object-literal constants (`handlers.create`) are graph nodes; a setter
+  belongs to its getter.
+
+### Added
+
+- Showcase samples with ground truth for TypeScript, Java, C# and Go (next to
+  the Python one), measured with `just eval <language>` / `just eval-all`.
+
 ## [0.2.1] - 2026-11-25
 
 ### Changed

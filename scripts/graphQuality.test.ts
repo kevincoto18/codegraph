@@ -20,7 +20,7 @@ interface RecallFloor {
 /** Current quality of every showcase (see each sample's README and `just eval-all`). */
 const FLOORS: readonly RecallFloor[] = [
   { sample: 'python-showcase', functions: 1, imports: 1, calls: 0.99 },
-  { sample: 'typescript-showcase', functions: 0.9, imports: 0.97, calls: 0.29 },
+  { sample: 'typescript-showcase', functions: 1, imports: 1, calls: 1 },
   { sample: 'java-showcase', functions: 1, imports: 0.77, calls: 0.72 },
   { sample: 'csharp-showcase', functions: 1, imports: 0.45, calls: 0.61 },
   { sample: 'go-showcase', functions: 1, imports: 0.53, calls: 0.68 },

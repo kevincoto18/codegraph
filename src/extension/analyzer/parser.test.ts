@@ -78,6 +78,34 @@ describe('parseSource — ES imports', () => {
     expect(parsed.imports[4]?.bindings).toEqual([]);
     expect(parsed.imports[6]?.bindings).toEqual([]);
   });
+
+  it('records re-exported names and `export *`', () => {
+    expect(parsed.imports[6]?.reexports).toEqual([
+      { kind: 'named', importedName: 'x', localName: 'x' },
+    ]);
+    expect(parsed.imports[7]?.star).toBe(true);
+    const aliased = parseSource(
+      'src/index.ts',
+      "export { default as truncate, slugify as slug } from './text';\nexport * as timing from './timing';",
+    );
+    expect(aliased.imports.map((i) => i.reexports)).toEqual([
+      [
+        { kind: 'named', importedName: 'default', localName: 'truncate' },
+        { kind: 'named', importedName: 'slugify', localName: 'slug' },
+      ],
+      [{ kind: 'namespace', importedName: '*', localName: 'timing' }],
+    ]);
+  });
+
+  it('collects dynamic import() calls as imports', () => {
+    const dynamic = parseSource(
+      'src/cli.ts',
+      "export async function main(): Promise<void> {\n  const { run } = await import('./run');\n  run();\n}",
+    );
+    expect(dynamic.imports).toEqual([
+      { specifier: './run', syntax: 'import', line: 2, bindings: [] },
+    ]);
+  });
 });
 
 describe('parseSource — CommonJS imports', () => {
@@ -162,6 +190,7 @@ describe('parseSource — function declarations', () => {
       'UserService.save',
       'UserService.handle',
       'UserService.#secret',
+      'UserService.value',
       'overloaded',
       'outer',
     ]);
@@ -196,12 +225,12 @@ describe('parseSource — function declarations', () => {
   });
 });
 
-describe('parseSource — calls', () => {
+describe('parseSource — uses', () => {
   const parsed = parseSource(
     'src/calls.ts',
     [
       "import * as utils from './utils';",
-      'setup();', // module-level call: ignored
+      'setup();', // module-level call
       'export class Runner {', // 3
       '  run(): void {', // 4
       '    this.prepare();', // 5
@@ -217,32 +246,196 @@ describe('parseSource — calls', () => {
       '}',
     ].join('\n'),
   );
-  const calls = getFunction(parsed, 'Runner.run').calls;
+  const uses = getFunction(parsed, 'Runner.run').typescript?.uses ?? [];
 
-  it('classifies identifier, member and this-member calls with lines', () => {
-    expect(calls).toContainEqual({ kind: 'this-member', name: 'prepare', line: 5 });
-    expect(calls).toContainEqual({ kind: 'member', name: 'log', receiver: 'utils', line: 6 });
-    expect(calls).toContainEqual({ kind: 'identifier', name: 'format', line: 7 });
+  it('records calls with the called expression and line', () => {
+    expect(getFunction(parsed, 'Runner.run').calls).toEqual([]);
+    expect(uses).toContainEqual({
+      kind: 'call',
+      expr: { t: 'prop', of: { t: 'this' }, name: 'prepare' },
+      line: 5,
+    });
+    expect(uses).toContainEqual({
+      kind: 'call',
+      expr: { t: 'prop', of: { t: 'name', name: 'utils' }, name: 'log' },
+      line: 6,
+    });
+    expect(uses).toContainEqual({ kind: 'call', expr: { t: 'name', name: 'format' }, line: 7 });
   });
 
   it('attributes calls inside nested closures to the enclosing function', () => {
-    expect(calls).toContainEqual({ kind: 'identifier', name: 'inner', line: 8 });
+    expect(uses).toContainEqual({ kind: 'call', expr: { t: 'name', name: 'inner' }, line: 8 });
   });
 
-  it('ignores unresolvable shapes and require()', () => {
-    const names = calls.map((call) => call.name);
-    expect(names).not.toContain('c'); // a.b.c(): receiver is not a plain identifier
-    expect(names).not.toContain('forEach'); // [1].forEach(): receiver is a literal
-    expect(names).not.toContain('require');
-    expect(names).toContain('getFn');
-    expect(names).toContain('wrapped');
+  it('keeps chained receivers and skips require() and literals', () => {
+    const called = uses.filter((use) => use.kind === 'call').map((use) => use.expr);
+    expect(called).toContainEqual({
+      t: 'prop',
+      of: { t: 'prop', of: { t: 'name', name: 'a' }, name: 'b' },
+      name: 'c',
+    });
+    expect(called).toContainEqual({ t: 'call', of: { t: 'name', name: 'getFn' } });
+    expect(called).toContainEqual({ t: 'name', name: 'wrapped' });
+    expect(called).not.toContainEqual({ t: 'name', name: 'require' });
+    expect(called.some((expr) => expr.t === 'prop' && expr.name === 'forEach')).toBe(false);
   });
 
-  it('ignores module-level calls', () => {
-    const allNames = parsed.functions.flatMap((fn) => fn.calls.map((call) => call.name));
-    expect(allNames).not.toContain('setup');
+  it('records module-level calls on the file', () => {
+    expect(parsed.typescript?.uses).toContainEqual({
+      kind: 'call',
+      expr: { t: 'name', name: 'setup' },
+      line: 2,
+    });
   });
 });
+
+describe('parseSource — TypeScript model', () => {
+  const parsed = parseSource(
+    'src/model.ts',
+    [
+      "import { Repo } from './repo';", // 1
+      'export interface Store {', // 2
+      '  save(key: string): void;', // 3
+      '  save(key: number): void;', // 4
+      '  readonly repo: Repo;', // 5
+      '}', // 6
+      'export abstract class Base implements Store {', // 7
+      '  abstract save(key: string): void;', // 8
+      '  repo: Repo = new Repo();', // 9
+      '}', // 10
+      'export class Impl extends Base {', // 11
+      '  private cache = new Map<string, Repo>();', // 12
+      '  constructor(private readonly other: Repo) { super(); }', // 13
+      '  get size(): number { return 1; }', // 14
+      '  set size(value: number) { this.reset(value); }', // 15
+      '  save(key: string): void {', // 16
+      '    const repo = this.repo;', // 17
+      '    repo.find(key);', // 18
+      '    for (const item of this.items()) { item.close(); }', // 19
+      '    this.later = new Repo();', // 20
+      '    run(this.handle, (r: Repo) => r.find(key));', // 21
+      '    return this.size;', // 22
+      '  }', // 23
+      '  items(): Repo[] { return []; }', // 24
+      '}', // 25
+      'export const handlers = { create() { return 1; }, remove: () => 2, value: 3 };', // 26
+    ].join('\n'),
+  );
+
+  it('makes nodes of interface methods (once), abstract methods, getters and object-literal methods', () => {
+    expect(functionNames(parsed)).toEqual([
+      'Store.save',
+      'Base.save',
+      'Impl.constructor',
+      'Impl.size',
+      'Impl.save',
+      'Impl.items',
+      'handlers.create',
+      'handlers.remove',
+    ]);
+    expect(getFunction(parsed, 'Store.save').typescript?.abstract).toBe(true);
+    expect(getFunction(parsed, 'Base.save').typescript?.abstract).toBe(true);
+    expect(getFunction(parsed, 'Impl.size').typescript?.getter).toBe(true);
+  });
+
+  it('merges a setter into its getter', () => {
+    expect(getFunction(parsed, 'Impl.size').typescript?.uses).toContainEqual({
+      kind: 'call',
+      expr: { t: 'prop', of: { t: 'this' }, name: 'reset' },
+      line: 15,
+    });
+  });
+
+  it('records classes, interfaces, their bases and typed fields', () => {
+    const repo = { t: 'type', type: { k: 'ref', path: ['Repo'], args: [] } };
+    expect(parsed.typescript?.classes).toEqual([
+      { name: 'Store', kind: 'interface', bases: [], implements: [], fields: { repo }, line: 2 },
+      {
+        name: 'Base',
+        kind: 'class',
+        bases: [],
+        implements: [{ k: 'ref', path: ['Store'], args: [] }],
+        fields: { repo },
+        line: 7,
+      },
+      {
+        name: 'Impl',
+        kind: 'class',
+        bases: [{ t: 'name', name: 'Base' }],
+        implements: [],
+        fields: {
+          cache: {
+            t: 'new',
+            of: { t: 'name', name: 'Map' },
+            args: [{ k: 'none' }, { k: 'ref', path: ['Repo'], args: [] }],
+          },
+          other: repo,
+          later: { t: 'new', of: { t: 'name', name: 'Repo' } },
+        },
+        line: 11,
+      },
+    ]);
+    expect(parsed.typescript?.variables).toEqual({ handlers: { t: 'object', name: 'handlers' } });
+  });
+
+  it('replaces local variables by their values', () => {
+    const uses = getFunction(parsed, 'Impl.save').typescript?.uses ?? [];
+    expect(uses).toContainEqual({
+      kind: 'call',
+      expr: { t: 'prop', of: { t: 'prop', of: { t: 'this' }, name: 'repo' }, name: 'find' },
+      line: 18,
+    });
+    expect(uses).toContainEqual({
+      kind: 'call',
+      expr: {
+        t: 'prop',
+        of: { t: 'elem', of: { t: 'call', of: { t: 'prop', of: { t: 'this' }, name: 'items' } } },
+        name: 'close',
+      },
+      line: 19,
+    });
+    expect(uses).toContainEqual({
+      kind: 'call',
+      expr: { t: 'prop', of: repoType(), name: 'find' },
+      line: 21,
+    });
+  });
+
+  it('records references, getter reads and the return type', () => {
+    const save = getFunction(parsed, 'Impl.save').typescript;
+    expect(save?.uses).toContainEqual({
+      kind: 'ref',
+      expr: { t: 'prop', of: { t: 'this' }, name: 'handle' },
+      line: 21,
+    });
+    expect(save?.uses).toContainEqual({
+      kind: 'read',
+      expr: { t: 'prop', of: { t: 'this' }, name: 'size' },
+      line: 22,
+    });
+    expect(getFunction(parsed, 'Impl.items').typescript?.returns).toEqual({
+      t: 'type',
+      type: { k: 'array', of: [{ k: 'ref', path: ['Repo'], args: [] }] },
+    });
+  });
+
+  it('records `super(...)` as an instantiation of the base class', () => {
+    expect(getFunction(parsed, 'Impl.constructor').typescript?.uses).toContainEqual({
+      kind: 'new',
+      expr: { t: 'super' },
+      line: 13,
+    });
+  });
+});
+
+/**
+ * The model of a value of type `Repo`.
+ *
+ * @returns The expression.
+ */
+function repoType(): { t: 'type'; type: { k: 'ref'; path: string[]; args: [] } } {
+  return { t: 'type', type: { k: 'ref', path: ['Repo'], args: [] } };
+}
 
 describe('parseSource — ES exports', () => {
   it('maps exported names to local declarations', () => {
@@ -350,9 +543,9 @@ describe('parseSource — file kinds', () => {
       'src/App.tsx',
       'export function App() {\n  return <div onClick={() => track()}>hi</div>;\n}',
     );
-    expect(getFunction(parsed, 'App').calls).toContainEqual({
-      kind: 'identifier',
-      name: 'track',
+    expect(getFunction(parsed, 'App').typescript?.uses).toContainEqual({
+      kind: 'call',
+      expr: { t: 'name', name: 'track' },
       line: 2,
     });
   });
@@ -362,7 +555,25 @@ describe('parseSource — file kinds', () => {
       'src/View.jsx',
       'export const View = () => <span>{render()}</span>;',
     );
-    expect(getFunction(parsed, 'View').calls.map((c) => c.name)).toEqual(['render']);
+    expect(getFunction(parsed, 'View').typescript?.uses).toEqual([
+      { kind: 'call', expr: { t: 'name', name: 'render' }, line: 1 },
+    ]);
+  });
+
+  it('records capitalized JSX tags as calls of components', () => {
+    const parsed = parseSource(
+      'src/Page.tsx',
+      'export const Page = () => <Layout><ui.Header /><div onClick={onClick} /></Layout>;',
+    );
+    const uses = getFunction(parsed, 'Page').typescript?.uses ?? [];
+    expect(uses).toContainEqual({ kind: 'call', expr: { t: 'name', name: 'Layout' }, line: 1 });
+    expect(uses).toContainEqual({
+      kind: 'call',
+      expr: { t: 'prop', of: { t: 'name', name: 'ui' }, name: 'Header' },
+      line: 1,
+    });
+    expect(uses).toContainEqual({ kind: 'ref', expr: { t: 'name', name: 'onClick' }, line: 1 });
+    expect(uses.some((use) => use.expr.t === 'name' && use.expr.name === 'div')).toBe(false);
   });
 
   it('recovers from syntax errors without throwing', () => {

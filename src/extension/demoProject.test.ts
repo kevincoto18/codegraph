@@ -102,18 +102,20 @@ describe('demo project', () => {
       'src/data/repository.ts#save -> src/data/repository.ts#connect',
       'src/index.ts#main -> legacy/server.js#start',
       'src/index.ts#main -> src/app.ts#createApp',
+      'src/services/userService.ts#UserService.bootstrap -> src/services/userService.ts#UserService.register',
       'src/services/userService.ts#UserService.notify -> src/utils/logger.ts#info',
       'src/services/userService.ts#UserService.register -> src/data/repository.ts#save',
       'src/services/userService.ts#UserService.register -> src/services/userService.ts#UserService.notify',
       'src/services/userService.ts#UserService.register -> src/utils/logger.ts#warn',
+      'src/services/userService.ts#UserService.register -> src/utils/validation.ts#validateEmail',
       'src/utils/date.ts#formatDate -> src/utils/date.ts#pad',
       'src/utils/logger.ts#info -> src/utils/logger.ts#write',
       'src/utils/logger.ts#warn -> src/utils/logger.ts#write',
     ]);
   });
 
-  it('documents the barrel limitation: calls through re-exports stay unresolved', () => {
-    expect(edgePairs(graph, 'call')).not.toContain(
+  it('resolves calls through re-exports (barrels)', () => {
+    expect(edgePairs(graph, 'call')).toContain(
       'src/services/userService.ts#UserService.register -> src/utils/validation.ts#validateEmail',
     );
   });

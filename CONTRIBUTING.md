@@ -40,6 +40,8 @@ Run `just` to list the recipes:
 | `just test integration` | Integration tests in a real VS Code window    |
 | `just test full`        | Both                                          |
 | `just package`          | Build the `.vsix`                             |
+| `just eval typescript`  | Measure graph quality on a showcase sample    |
+| `just eval-all`         | Measure every showcase sample                 |
 | `just release 0.2.0`    | Set the version for a release                 |
 
 ## Quality bar
@@ -135,13 +137,18 @@ chunks.
 
 ## Testing
 
-`npm test` runs ~300 tests: parser, resolver, linker (incremental linking is
+`npm test` runs ~700 tests: parser, resolver, linker (incremental linking is
 checked against a full relink on random workspaces), diff, cache and its
 persistence, exclusions, wire format, graph service (in-memory workspace), change scheduler, webview HTML/CSP, and every
 pure webview module (flow conversion, collapse, search, layout, patches).
 `src/extension/demoProject.test.ts` analyzes `samples/demo-project` end to end
 and asserts the complete expected graph (`pythonDemo.test.ts` and
 `languageDemos.test.ts` do the same for the Python, Java, C# and Go samples).
+`scripts/graphQuality.test.ts` compares the graph of each `samples/*-showcase`
+with its `expected.json` (hand-checked ground truth): no wrong function,
+import or call, and recall never below the current level. `just eval-all`
+writes the full reports (recall per call category, every missing connection)
+to `bench/results`.
 
 `npm run test:integration` runs `src/test/integration` inside a real VS Code
 window, twice: on `samples/demo-project` (commands, the graph panel, Show
@@ -171,6 +178,6 @@ Releases are automated through pull requests from `dev` into `main`:
 ## Roadmap
 
 - **ELK layout** (`elkjs`): native compound graphs and orthogonal edge routing
-- Optional **type checker** mode for precise `obj.method()` resolution
-- Follow **re-exports** and resolve **`paths` aliases**
+- Resolve **`paths` aliases** (`@/utils`) and types from `node_modules`
+- Java, C# and Go: receiver types across files and calls to implementations
 - Execution **simulation** on top of the current model (`nodes`, `edges`, `filePath`, `line`)

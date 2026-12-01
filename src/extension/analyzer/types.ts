@@ -7,6 +7,7 @@
  */
 import type { FunctionKind, RelPath } from '../../shared';
 import type { PyFunctionInfo, PyModuleInfo } from './pythonModel';
+import type { TsFunctionInfo, TsModuleInfo } from './tsModel';
 
 /** How a local name was bound by an import or `require`. */
 export type ImportBindingKind = 'default' | 'named' | 'namespace';
@@ -45,8 +46,17 @@ export interface ParsedImport {
   readonly line: number;
   /** Local names bound by the statement (empty for side-effect imports and re-exports). */
   readonly bindings: readonly ImportBinding[];
-  /** `from m import *` (Python): every public name of the module becomes visible. */
+  /**
+   * `from m import *` (Python): every public name of the module becomes
+   * visible; `export * from 'm'` (TypeScript): every name of the module is
+   * exported again.
+   */
   readonly star?: boolean;
+  /**
+   * Names exported again by `export { a as b } from 'm'` (`importedName` `a`,
+   * `localName` `b`) or `export * as ns from 'm'` (a namespace binding).
+   */
+  readonly reexports?: readonly ImportBinding[];
   /**
    * Imports the package of a `from pkg import name` statement only to look
    * `name` up (Python): when every name is a submodule, the package is not
@@ -108,6 +118,8 @@ export interface ParsedFunction {
   readonly calls: readonly ParsedCall[];
   /** Python: signature details and every use of a name (resolved with types). */
   readonly python?: PyFunctionInfo;
+  /** TypeScript: signature details and every use of a name (resolved with types). */
+  readonly typescript?: TsFunctionInfo;
 }
 
 /** Maps a name visible to importers to the local declaration that backs it. */
@@ -145,4 +157,6 @@ export interface ParsedFile {
   readonly types?: readonly ParsedType[];
   /** Python: classes, module variables and module-level uses. */
   readonly python?: PyModuleInfo;
+  /** TypeScript: classes, interfaces, module variables and module-level uses. */
+  readonly typescript?: TsModuleInfo;
 }

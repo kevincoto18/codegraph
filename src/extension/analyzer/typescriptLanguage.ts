@@ -13,7 +13,7 @@ export const TYPESCRIPT_LANGUAGE: LanguageDefinition = {
   id: 'typescript',
   displayName: 'TypeScript / JavaScript',
   extensions: TYPESCRIPT_EXTENSIONS,
-  version: 1,
+  version: 2,
   isExcluded: (filePath) => filePath.endsWith(DECLARATION_FILE_SUFFIX),
   listImportCandidates,
 };
