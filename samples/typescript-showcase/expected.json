@@ -1,0 +1,421 @@
+{
+  "$comment": "Ground truth for scripts/eval-sample.ts; see README.md for the rules.",
+  "functions": {
+    "src/config.ts": [
+      "Settings.constructor",
+      "Settings.fromEnv",
+      "Settings.withCurrency",
+      "read",
+      "loadSettings"
+    ],
+    "src/domain/models.ts": [
+      "statusLabel",
+      "Money.constructor",
+      "Money.add",
+      "Money.scaled",
+      "checkSameCurrency",
+      "OrderLine.constructor",
+      "OrderLine.subtotal",
+      "Order.constructor",
+      "Order.create",
+      "Order.isEmpty",
+      "Order.addLine",
+      "Order.total",
+      "Order.summary"
+    ],
+    "src/domain/events.ts": ["subscribe", "publish", "dispatch"],
+    "src/domain/registry.ts": ["Registry.register", "Registry.find", "Registry.size"],
+    "src/ports.ts": [
+      "OrderRepository.save",
+      "OrderRepository.get",
+      "OrderRepository.listPending",
+      "Notifier.send",
+      "PaymentGateway.charge",
+      "PaymentGateway.refund",
+      "PaymentGateway.log"
+    ],
+    "src/adapters/session.ts": [
+      "Session.constructor",
+      "Session.begin",
+      "Session.add",
+      "Session.find",
+      "Session.close",
+      "Session.ensureOpen",
+      "withSession"
+    ],
+    "src/adapters/sqlRepository.ts": [
+      "SqlOrderRepository.constructor",
+      "SqlOrderRepository.save",
+      "SqlOrderRepository.get",
+      "SqlOrderRepository.listPending",
+      "SqlOrderRepository.openSession"
+    ],
+    "src/adapters/notifiers.ts": [
+      "LoggingMixin.log",
+      "EmailNotifier.constructor",
+      "EmailNotifier.send",
+      "EmailNotifier.format",
+      "SmsNotifier.constructor",
+      "SmsNotifier.send",
+      "SmsNotifier.shorten",
+      "CompositeNotifier.constructor",
+      "CompositeNotifier.send"
+    ],
+    "src/adapters/payments.ts": [
+      "StripeGateway.constructor",
+      "StripeGateway.charge",
+      "StripeGateway.payload",
+      "StripeGateway.request",
+      "FakeGateway.charge"
+    ],
+    "src/utils/text.ts": ["slugify", "normalize", "truncate"],
+    "src/utils/timing.ts": ["timed", "retry", "report"],
+    "src/services/pricing.ts": [
+      "percentOff",
+      "bulkRule",
+      "tenPercent",
+      "roundPrice",
+      "lineKey",
+      "applyDiscounts",
+      "iterPrices",
+      "cheapest"
+    ],
+    "src/services/orderService.ts": [
+      "OrderService.constructor",
+      "OrderService.create",
+      "OrderService.validate",
+      "OrderService.pendingCount",
+      "OrderService.placeOrder",
+      "OrderService.placeOrderAsync",
+      "OrderService.charge",
+      "OrderService.reserveStock"
+    ],
+    "src/services/reporting.ts": ["statusCounts", "describe", "dailyReport"],
+    "src/container.ts": [
+      "Container.constructor",
+      "Container.payments",
+      "Container.buildService",
+      "buildDefault"
+    ],
+    "src/app.ts": [
+      "Application.constructor",
+      "Application.place",
+      "Application.report",
+      "Application.handle",
+      "createApp"
+    ],
+    "src/cli.ts": ["parseItem", "main"],
+    "src/api.ts": [
+      "Router.route",
+      "Router.get",
+      "Router.post",
+      "getApp",
+      "getService",
+      "handlers.createOrder",
+      "handlers.report"
+    ],
+    "tests/orderService.test.ts": [
+      "FakeRepository.save",
+      "FakeRepository.get",
+      "FakeRepository.listPending",
+      "FakeNotifier.send",
+      "FakeGateway.charge",
+      "makeService",
+      "testPlaceOrder",
+      "testEmptyOrder"
+    ],
+    "legacy/format.js": ["formatOrder", "shout"],
+    "legacy/report.js": ["printOrders"]
+  },
+  "imports": {
+    "src/domain/index.ts": ["src/domain/events.ts", "src/domain/models.ts"],
+    "src/ports.ts": ["src/domain/index.ts"],
+    "src/adapters/sqlRepository.ts": [
+      "src/adapters/session.ts",
+      "src/domain/index.ts",
+      "src/ports.ts"
+    ],
+    "src/adapters/notifiers.ts": ["src/ports.ts"],
+    "src/adapters/payments.ts": ["src/domain/index.ts", "src/ports.ts"],
+    "src/utils/index.ts": ["src/utils/text.ts", "src/utils/timing.ts"],
+    "src/services/pricing.ts": ["src/domain/index.ts"],
+    "src/services/orderService.ts": [
+      "src/container.ts",
+      "src/domain/index.ts",
+      "src/ports.ts",
+      "src/services/pricing.ts",
+      "src/utils/index.ts"
+    ],
+    "src/services/reporting.ts": ["src/domain/index.ts", "src/ports.ts", "src/utils/text.ts"],
+    "src/container.ts": [
+      "src/adapters/notifiers.ts",
+      "src/adapters/payments.ts",
+      "src/adapters/sqlRepository.ts",
+      "src/config.ts",
+      "src/domain/registry.ts",
+      "src/ports.ts",
+      "src/services/orderService.ts",
+      "src/services/pricing.ts"
+    ],
+    "src/app.ts": [
+      "src/config.ts",
+      "src/container.ts",
+      "src/services/orderService.ts",
+      "src/services/reporting.ts"
+    ],
+    "src/index.ts": ["src/app.ts", "src/config.ts", "src/domain/index.ts"],
+    "src/cli.ts": ["src/app.ts", "src/services/orderService.ts", "src/services/reporting.ts"],
+    "src/api.ts": ["src/app.ts", "src/services/orderService.ts"],
+    "tests/orderService.test.ts": [
+      "src/domain/index.ts",
+      "src/ports.ts",
+      "src/services/orderService.ts"
+    ],
+    "legacy/format.js": ["src/utils/text.ts"],
+    "legacy/report.js": ["legacy/format.js"]
+  },
+  "calls": {
+    "src/config.ts#Settings.fromEnv": [
+      ["src/config.ts#Settings.constructor", "constructor"],
+      ["src/config.ts#read", "plain"]
+    ],
+    "src/config.ts#Settings.withCurrency": [["src/config.ts#Settings.constructor", "constructor"]],
+    "src/config.ts#loadSettings": [["src/config.ts#Settings.fromEnv", "static-method"]],
+    "src/domain/models.ts#Money.add": [
+      ["src/domain/models.ts#checkSameCurrency", "plain"],
+      ["src/domain/models.ts#Money.constructor", "constructor"]
+    ],
+    "src/domain/models.ts#Money.scaled": [
+      ["src/domain/models.ts#Money.constructor", "constructor"]
+    ],
+    "src/domain/models.ts#OrderLine.subtotal": [
+      ["src/domain/models.ts#Money.scaled", "attribute-type"]
+    ],
+    "src/domain/models.ts#Order.create": [
+      ["src/domain/models.ts#Order.constructor", "constructor"]
+    ],
+    "src/domain/models.ts#Order.addLine": [
+      ["src/domain/models.ts#OrderLine.constructor", "constructor"],
+      ["src/domain/models.ts#Money.constructor", "constructor"]
+    ],
+    "src/domain/models.ts#Order.total": [
+      ["src/domain/models.ts#Money.constructor", "constructor"],
+      ["src/domain/models.ts#Money.add", "local-variable"],
+      ["src/domain/models.ts#OrderLine.subtotal", "loop-variable"]
+    ],
+    "src/domain/models.ts#Order.summary": [
+      ["src/domain/models.ts#statusLabel", "plain"],
+      ["src/domain/models.ts#Order.total", "this"]
+    ],
+    "src/domain/events.ts#publish": [["src/domain/events.ts#dispatch", "plain"]],
+    "src/ports.ts#PaymentGateway.refund": [["src/ports.ts#PaymentGateway.log", "this"]],
+    "src/adapters/session.ts#Session.add": [["src/adapters/session.ts#Session.ensureOpen", "this"]],
+    "src/adapters/session.ts#Session.find": [
+      ["src/adapters/session.ts#Session.ensureOpen", "this"]
+    ],
+    "src/adapters/session.ts#withSession": [
+      ["src/adapters/session.ts#Session.constructor", "constructor"],
+      ["src/adapters/session.ts#Session.begin", "chained-call"],
+      ["src/adapters/session.ts#Session.close", "local-variable"]
+    ],
+    "src/adapters/sqlRepository.ts#SqlOrderRepository.save": [
+      ["src/adapters/session.ts#withSession", "plain"],
+      ["src/adapters/session.ts#Session.add", "callback-parameter"]
+    ],
+    "src/adapters/sqlRepository.ts#SqlOrderRepository.get": [
+      ["src/adapters/sqlRepository.ts#SqlOrderRepository.openSession", "this"],
+      ["src/adapters/session.ts#Session.find", "return-type"],
+      ["src/adapters/session.ts#Session.close", "return-type"]
+    ],
+    "src/adapters/sqlRepository.ts#SqlOrderRepository.openSession": [
+      ["src/adapters/session.ts#Session.constructor", "constructor"],
+      ["src/adapters/session.ts#Session.begin", "chained-call"]
+    ],
+    "src/adapters/notifiers.ts#EmailNotifier.send": [
+      ["src/adapters/notifiers.ts#EmailNotifier.format", "this"],
+      ["src/adapters/notifiers.ts#LoggingMixin.log", "inherited"]
+    ],
+    "src/adapters/notifiers.ts#SmsNotifier.constructor": [
+      ["src/adapters/notifiers.ts#EmailNotifier.constructor", "super"]
+    ],
+    "src/adapters/notifiers.ts#SmsNotifier.send": [
+      ["src/adapters/notifiers.ts#EmailNotifier.send", "super"],
+      ["src/adapters/notifiers.ts#SmsNotifier.shorten", "this"]
+    ],
+    "src/adapters/notifiers.ts#CompositeNotifier.send": [
+      ["src/ports.ts#Notifier.send", "loop-variable"],
+      ["src/adapters/notifiers.ts#EmailNotifier.send", "interface-implementation"],
+      ["src/adapters/notifiers.ts#SmsNotifier.send", "interface-implementation"],
+      ["tests/orderService.test.ts#FakeNotifier.send", "interface-implementation"]
+    ],
+    "src/adapters/payments.ts#StripeGateway.charge": [
+      ["src/adapters/payments.ts#StripeGateway.payload", "this"],
+      ["src/adapters/payments.ts#StripeGateway.request", "this"]
+    ],
+    "src/adapters/payments.ts#StripeGateway.request": [
+      ["src/ports.ts#PaymentGateway.log", "inherited"]
+    ],
+    "src/utils/text.ts#slugify": [["src/utils/text.ts#normalize", "plain"]],
+    "src/utils/timing.ts#timed": [["src/utils/timing.ts#report", "nested-function"]],
+    "src/utils/timing.ts#retry": [["src/utils/timing.ts#report", "plain"]],
+    "src/services/pricing.ts#percentOff": [
+      ["src/domain/models.ts#OrderLine.constructor", "constructor"],
+      ["src/domain/models.ts#Money.scaled", "attribute-type"]
+    ],
+    "src/services/pricing.ts#bulkRule": [["src/services/pricing.ts#percentOff", "nested-function"]],
+    "src/services/pricing.ts#tenPercent": [["src/services/pricing.ts#percentOff", "plain"]],
+    "src/services/pricing.ts#roundPrice": [
+      ["src/domain/models.ts#Money.constructor", "constructor"]
+    ],
+    "src/services/pricing.ts#lineKey": [
+      ["src/domain/models.ts#OrderLine.subtotal", "parameter-type"]
+    ],
+    "src/services/pricing.ts#applyDiscounts": [["src/services/pricing.ts#lineKey", "plain"]],
+    "src/services/pricing.ts#iterPrices": [
+      ["src/services/pricing.ts#roundPrice", "plain"],
+      ["src/domain/models.ts#OrderLine.subtotal", "loop-variable"]
+    ],
+    "src/services/pricing.ts#cheapest": [
+      ["src/domain/models.ts#OrderLine.subtotal", "callback-parameter"]
+    ],
+    "src/services/orderService.ts#OrderService.create": [
+      ["src/services/orderService.ts#OrderService.constructor", "constructor"],
+      ["src/container.ts#Container.payments", "getter"]
+    ],
+    "src/services/orderService.ts#OrderService.pendingCount": [
+      ["src/ports.ts#OrderRepository.listPending", "attribute-type"],
+      ["src/adapters/sqlRepository.ts#SqlOrderRepository.listPending", "interface-implementation"],
+      ["tests/orderService.test.ts#FakeRepository.listPending", "interface-implementation"]
+    ],
+    "src/services/orderService.ts#OrderService.placeOrder": [
+      ["src/utils/timing.ts#timed", "decorator"],
+      ["src/services/orderService.ts#OrderService.validate", "static-method"],
+      ["src/domain/models.ts#Order.constructor", "constructor"],
+      ["src/domain/models.ts#Order.addLine", "local-variable"],
+      ["src/services/pricing.ts#applyDiscounts", "namespace-import"],
+      ["src/ports.ts#OrderRepository.save", "attribute-type"],
+      ["src/adapters/sqlRepository.ts#SqlOrderRepository.save", "interface-implementation"],
+      ["tests/orderService.test.ts#FakeRepository.save", "interface-implementation"],
+      ["src/services/orderService.ts#OrderService.charge", "this"],
+      ["src/ports.ts#Notifier.send", "attribute-type"],
+      ["src/adapters/notifiers.ts#EmailNotifier.send", "interface-implementation"],
+      ["src/adapters/notifiers.ts#SmsNotifier.send", "interface-implementation"],
+      ["src/adapters/notifiers.ts#CompositeNotifier.send", "interface-implementation"],
+      ["tests/orderService.test.ts#FakeNotifier.send", "interface-implementation"],
+      ["src/domain/models.ts#Order.summary", "local-variable"],
+      ["src/domain/events.ts#publish", "re-export"],
+      ["src/domain/models.ts#Order.total", "local-variable"]
+    ],
+    "src/services/orderService.ts#OrderService.placeOrderAsync": [
+      ["src/services/orderService.ts#OrderService.reserveStock", "this"],
+      ["src/services/orderService.ts#OrderService.placeOrder", "this"]
+    ],
+    "src/services/orderService.ts#OrderService.charge": [
+      ["src/utils/timing.ts#retry", "re-export"],
+      ["src/ports.ts#PaymentGateway.charge", "attribute-type"],
+      ["src/adapters/payments.ts#StripeGateway.charge", "abstract-implementation"],
+      ["src/adapters/payments.ts#FakeGateway.charge", "abstract-implementation"],
+      ["tests/orderService.test.ts#FakeGateway.charge", "abstract-implementation"],
+      ["src/domain/models.ts#Order.total", "parameter-type"]
+    ],
+    "src/services/reporting.ts#statusCounts": [
+      ["src/ports.ts#OrderRepository.listPending", "parameter-type"],
+      ["src/adapters/sqlRepository.ts#SqlOrderRepository.listPending", "interface-implementation"],
+      ["tests/orderService.test.ts#FakeRepository.listPending", "interface-implementation"],
+      ["src/domain/models.ts#statusLabel", "aliased-re-export"]
+    ],
+    "src/services/reporting.ts#describe": [
+      ["src/domain/models.ts#statusLabel", "aliased-re-export"],
+      ["src/utils/text.ts#slugify", "namespace-import"],
+      ["src/utils/text.ts#truncate", "default-import"],
+      ["src/domain/models.ts#Order.summary", "parameter-type"]
+    ],
+    "src/services/reporting.ts#dailyReport": [
+      ["src/ports.ts#OrderRepository.listPending", "optional-chaining"],
+      ["src/adapters/sqlRepository.ts#SqlOrderRepository.listPending", "interface-implementation"],
+      ["tests/orderService.test.ts#FakeRepository.listPending", "interface-implementation"],
+      ["src/services/reporting.ts#describe", "plain"]
+    ],
+    "src/container.ts#Container.constructor": [
+      ["src/adapters/sqlRepository.ts#SqlOrderRepository.constructor", "constructor"],
+      ["src/adapters/notifiers.ts#CompositeNotifier.constructor", "constructor"],
+      ["src/adapters/notifiers.ts#EmailNotifier.constructor", "constructor"],
+      ["src/adapters/notifiers.ts#SmsNotifier.constructor", "constructor"]
+    ],
+    "src/container.ts#Container.payments": [
+      ["src/domain/registry.ts#Registry.find", "attribute-type"],
+      ["src/domain/registry.ts#Registry.register", "attribute-type"],
+      ["src/adapters/payments.ts#StripeGateway.constructor", "constructor"]
+    ],
+    "src/container.ts#Container.buildService": [
+      ["src/services/orderService.ts#OrderService.constructor", "constructor"],
+      ["src/services/pricing.ts#bulkRule", "plain"],
+      ["src/services/pricing.ts#tenPercent", "reference"],
+      ["src/container.ts#Container.payments", "getter"]
+    ],
+    "src/container.ts#buildDefault": [
+      ["src/container.ts#Container.constructor", "constructor"],
+      ["src/config.ts#Settings.fromEnv", "static-method"]
+    ],
+    "src/app.ts#Application.constructor": [
+      ["src/container.ts#Container.buildService", "parameter-type"]
+    ],
+    "src/app.ts#Application.place": [
+      ["src/services/orderService.ts#OrderService.placeOrder", "attribute-type"],
+      ["src/domain/models.ts#Order.summary", "return-type"]
+    ],
+    "src/app.ts#Application.report": [["src/services/reporting.ts#dailyReport", "plain"]],
+    "src/app.ts#Application.handle": [["src/app.ts#Application.place", "this"]],
+    "src/app.ts#createApp": [
+      ["src/app.ts#Application.constructor", "constructor"],
+      ["src/container.ts#Container.constructor", "constructor"],
+      ["src/config.ts#loadSettings", "plain"]
+    ],
+    "src/cli.ts#main": [
+      ["src/app.ts#createApp", "default-import"],
+      ["src/app.ts#Application.place", "local-variable"],
+      ["src/cli.ts#parseItem", "reference"],
+      ["src/services/reporting.ts#dailyReport", "dynamic-import"]
+    ],
+    "src/cli.ts": [["src/cli.ts#main", "module-level"]],
+    "src/api.ts#Router.get": [["src/api.ts#Router.route", "this"]],
+    "src/api.ts#Router.post": [["src/api.ts#Router.route", "this"]],
+    "src/api.ts#getApp": [["src/app.ts#createApp", "plain"]],
+    "src/api.ts#getService": [["src/api.ts#getApp", "plain"]],
+    "src/api.ts#handlers.createOrder": [
+      ["src/api.ts#getService", "plain"],
+      ["src/services/orderService.ts#OrderService.placeOrder", "local-variable"],
+      ["src/domain/models.ts#Order.summary", "return-type"],
+      ["src/services/orderService.ts#OrderService.pendingCount", "getter"]
+    ],
+    "src/api.ts#handlers.report": [
+      ["src/api.ts#getApp", "plain"],
+      ["src/app.ts#Application.report", "return-type"]
+    ],
+    "src/api.ts": [
+      ["src/api.ts#Router.post", "chained-call"],
+      ["src/api.ts#Router.get", "chained-call"],
+      ["src/api.ts#handlers.createOrder", "reference"],
+      ["src/api.ts#handlers.report", "reference"]
+    ],
+    "tests/orderService.test.ts#makeService": [
+      ["src/services/orderService.ts#OrderService.constructor", "constructor"]
+    ],
+    "tests/orderService.test.ts#testPlaceOrder": [
+      ["tests/orderService.test.ts#makeService", "plain"],
+      ["src/services/orderService.ts#OrderService.placeOrder", "return-type"],
+      ["src/domain/models.ts#Order.total", "return-type"],
+      ["src/services/orderService.ts#OrderService.pendingCount", "getter"]
+    ],
+    "tests/orderService.test.ts#testEmptyOrder": [
+      ["src/domain/models.ts#Order.create", "static-method"],
+      ["src/domain/models.ts#Order.isEmpty", "getter"]
+    ],
+    "tests/orderService.test.ts": [
+      ["tests/orderService.test.ts#testPlaceOrder", "module-level"],
+      ["tests/orderService.test.ts#testEmptyOrder", "module-level"]
+    ],
+    "legacy/format.js#formatOrder": [["src/utils/text.ts#slugify", "require"]],
+    "legacy/report.js#printOrders": [["legacy/format.js#formatOrder", "require"]]
+  }
+}

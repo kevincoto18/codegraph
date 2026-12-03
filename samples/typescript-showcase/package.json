@@ -1,0 +1,8 @@
+{
+  "name": "typescript-showcase",
+  "private": true,
+  "description": "Sample used to measure CodeGraph on TypeScript and JavaScript.",
+  "scripts": {
+    "check": "tsc --noEmit -p ."
+  }
+}

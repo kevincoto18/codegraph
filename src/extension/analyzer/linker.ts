@@ -26,13 +26,14 @@ import type { SymbolScope } from './scope';
 import { buildSymbolScope, receiverTypeFiles, resolveScopedCall } from './scope';
 import { SymbolTable } from './symbols';
 import { PythonResolver } from './pythonResolver';
+import { TypeScriptResolver } from './tsResolver';
 import type { ImportBinding, ImportSyntax, ParsedCall, ParsedFile, ParsedFunction } from './types';
 
 /** Export name used for default exports. */
 const DEFAULT_EXPORT_NAME = 'default';
 
-/** A local import binding whose module resolved to a workspace file. */
-interface ResolvedBinding {
+/** A local import binding (or a re-exported name) whose module resolved to a workspace file. */
+export interface ResolvedBinding {
   readonly binding: ImportBinding;
   readonly syntax: ImportSyntax;
   readonly targetFile: RelPath;
@@ -61,6 +62,12 @@ export interface FileIndex {
   readonly resolvedImports: readonly (readonly [RelPath, number])[];
   /** Files of the `from m import *` statements (Python). */
   readonly starImports: readonly RelPath[];
+  /** Names exported again from another file, by exported name (TypeScript). */
+  readonly reexports: ReadonlyMap<string, ResolvedBinding>;
+  /** Files of the `export * from 'm'` statements (TypeScript). */
+  readonly starReexports: readonly RelPath[];
+  /** Workspace file of each resolved specifier (`import('x')`, `require('x')`). */
+  readonly modules: ReadonlyMap<string, RelPath>;
   /** Namespace-based visibility (Java, C#, Go); `null` for path-based languages. */
   readonly scope: SymbolScope | null;
 }
@@ -139,11 +146,8 @@ export function indexFile(
     methodsByClass.set(fn.className, methods);
   }
 
-  const { bindings, resolvedImports, starImports } = resolveFileImports(
-    parsed,
-    knownFiles,
-    languages,
-  );
+  const { bindings, resolvedImports, starImports, reexports, starReexports, modules } =
+    resolveFileImports(parsed, knownFiles, languages);
   const scope = buildSymbolScope(parsed, languages.forFile(parsed.filePath), symbols);
 
   return {
@@ -156,6 +160,9 @@ export function indexFile(
     bindings,
     resolvedImports: scope === null ? resolvedImports : [...resolvedImports, ...scope.typeImports],
     starImports,
+    reexports,
+    starReexports,
+    modules,
     scope,
   };
 }
@@ -209,10 +216,16 @@ function resolveFileImports(
   parsed: ParsedFile,
   knownFiles: ReadonlySet<RelPath>,
   languages: LanguageRegistry,
-): Pick<FileIndex, 'bindings' | 'resolvedImports' | 'starImports'> {
+): Pick<
+  FileIndex,
+  'bindings' | 'resolvedImports' | 'starImports' | 'reexports' | 'starReexports' | 'modules'
+> {
   const bindings = new Map<string, ResolvedBinding>();
   const resolvedImports: (readonly [RelPath, number])[] = [];
   const starImports: RelPath[] = [];
+  const reexports = new Map<string, ResolvedBinding>();
+  const starReexports: RelPath[] = [];
+  const modules = new Map<string, RelPath>();
   const targets = parsed.imports.map((parsedImport) =>
     (parsedImport.target ?? 'module') === 'module' // Others are resolved by name (scope.ts).
       ? languages.resolveImport(parsed.filePath, parsedImport.specifier, knownFiles)
@@ -242,14 +255,18 @@ function resolveFileImports(
     if (!onlySubmodules) {
       resolvedImports.push([targetFile, parsedImport.line]);
     }
+    modules.set(parsedImport.specifier, targetFile);
     if (parsedImport.star === true) {
-      starImports.push(targetFile);
+      (parsedImport.syntax === 're-export' ? starReexports : starImports).push(targetFile);
     }
     for (const binding of parsedImport.bindings) {
       bindings.set(binding.localName, { binding, syntax: parsedImport.syntax, targetFile });
     }
+    for (const binding of parsedImport.reexports ?? []) {
+      reexports.set(binding.localName, { binding, syntax: parsedImport.syntax, targetFile });
+    }
   });
-  return { bindings, resolvedImports, starImports };
+  return { bindings, resolvedImports, starImports, reexports, starReexports, modules };
 }
 
 // ---------------------------------------------------------------------------
@@ -321,7 +338,7 @@ export function addImportEdges(fileIndex: FileIndex, edges: Map<string, GraphEdg
  * @param workspace - Indexes of every file.
  * @param edges - Edge accumulator keyed by id (mutated in place).
  * @param consulted - Filled with the files looked into while resolving
- *   Python calls with types (other than the file's imports).
+ *   Python and TypeScript calls with types (other than the file's imports).
  */
 export function addCallEdges(
   fileIndex: FileIndex,
@@ -331,6 +348,10 @@ export function addCallEdges(
 ): void {
   if (fileIndex.parsed.python !== undefined) {
     new PythonResolver(workspace, consulted).addCallEdges(fileIndex, edges);
+    return;
+  }
+  if (fileIndex.parsed.typescript !== undefined) {
+    new TypeScriptResolver(workspace, consulted).addCallEdges(fileIndex, edges);
     return;
   }
   for (const fn of fileIndex.functions) {

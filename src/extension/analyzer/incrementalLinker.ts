@@ -21,6 +21,7 @@ import {
 import type { LanguageRegistry } from './language';
 import { LANGUAGES } from './languages';
 import { ANY_PYTHON_FILE } from './pythonResolver';
+import { ANY_TYPESCRIPT_FILE, invalidateTypeScriptIndex } from './tsResolver';
 import { SymbolTable, namespaceKey, namespaceSetKey, namespacesOf } from './symbols';
 import type { ParsedFile } from './types';
 
@@ -47,6 +48,26 @@ interface DeltaBuilder {
   readonly removeNodeIds: string[];
   readonly upsertEdges: GraphEdge[];
   readonly removeEdgeIds: string[];
+}
+
+/**
+ * What decides where calls to interface and abstract methods of a
+ * TypeScript file lead: its classes with their bases, and its methods.
+ *
+ * @param parsed - Parsed file, if any.
+ * @returns A key that changes when that changes.
+ */
+function typeScriptShape(parsed: ParsedFile | undefined): string {
+  const typescript = parsed?.typescript;
+  if (parsed === undefined || typescript === undefined) {
+    return '';
+  }
+  return JSON.stringify([
+    typescript.classes.map((cls) => [cls.name, cls.kind, cls.bases, cls.baseArgs, cls.implements]),
+    parsed.functions
+      .filter((fn) => fn.className !== undefined)
+      .map((fn) => `${fn.qualifiedName}${fn.typescript?.abstract === true ? '!' : ''}`),
+  ]);
 }
 
 /** Contribution of a file that is not in the graph. */
@@ -187,6 +208,7 @@ export class IncrementalLinker {
   /** Removes every file. */
   public clear(): void {
     this.knownFiles.clear();
+    invalidateTypeScriptIndex(this.indexes);
     this.indexes.clear();
     this.contributions.clear();
     this.watchers.clear();
@@ -211,6 +233,16 @@ export class IncrementalLinker {
       (filePath) => this.knownFiles.has(filePath) && !upserted.has(filePath),
     );
     const added = [...upserted.keys()].filter((filePath) => !this.knownFiles.has(filePath));
+    // Whether classes, their bases or their methods changed in a TypeScript file
+    // (what decides where interface and abstract calls lead).
+    const typeScriptClassesChanged = [...added, ...removed, ...upserted.keys()].some(
+      (filePath) =>
+        this.languages.forFile(filePath)?.id === 'typescript' &&
+        (!this.indexes.has(filePath) ||
+          !upserted.has(filePath) ||
+          typeScriptShape(this.indexes.get(filePath)?.parsed) !==
+            typeScriptShape(upserted.get(filePath))),
+    );
     for (const filePath of added) {
       this.knownFiles.add(filePath);
     }
@@ -271,9 +303,18 @@ export class IncrementalLinker {
         }
       }
     }
-    // Files whose calls depend on every Python file (implementations of abstract methods).
-    if ([...upserted.keys(), ...removed].some((filePath) => filePath.endsWith('.py'))) {
+    // Files whose calls depend on every Python or TypeScript file (implementations).
+    const changedFiles = [...upserted.keys(), ...removed];
+    if (changedFiles.some((filePath) => filePath.endsWith('.py'))) {
       for (const dependent of this.typeDependents.get(ANY_PYTHON_FILE) ?? []) {
+        if (this.knownFiles.has(dependent)) {
+          relink.add(dependent);
+        }
+      }
+    }
+    if (typeScriptClassesChanged) {
+      invalidateTypeScriptIndex(this.indexes);
+      for (const dependent of this.typeDependents.get(ANY_TYPESCRIPT_FILE) ?? []) {
         if (this.knownFiles.has(dependent)) {
           relink.add(dependent);
         }

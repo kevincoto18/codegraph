@@ -1,12 +1,16 @@
 name: Publish
 
-# Publishes to the VS Code Marketplace when main receives a new version (or
-# when a v* tag is pushed manually). Uses Marketplace Trusted Publishing (OIDC):
-# no token is stored in the repository. See CONTRIBUTING.md > Releasing.
+# Publishes a new version when main receives one (or when a v* tag is pushed):
+# to the VS Code Marketplace with Trusted Publishing (OIDC, no stored token) and
+# to Open VSX (Cursor, Windsurf, Antigravity, VSCodium…) with the OVSX_PAT
+# secret. Each registry is its own job, so one failing never blocks the other.
+# Run it by hand on main (Actions > Publish > Run workflow) to publish the
+# current version where it is still missing. See CONTRIBUTING.md > Releasing.
 on:
   push:
     branches: [main]
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,11 +20,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  prepare:
+    name: Tag and package
+    if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
-      contents: write # create tag and GitHub release
-      id-token: write # Marketplace Trusted Publishing
+      contents: write # create the tag
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      vsix: ${{ steps.release.outputs.vsix }}
+      should_publish: ${{ steps.release.outputs.should_publish }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,13 +40,22 @@ jobs:
           version=$(node -p "require('./package.json').version")
           tag="v$version"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "vsix=codegraph-map-$tag.vsix" >> "$GITHUB_OUTPUT"
+          tag_exists=false
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+            tag_exists=true
+          fi
+          echo "tag_exists=$tag_exists" >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
             if [ "$GITHUB_REF_NAME" != "$tag" ]; then
               echo "Tag $GITHUB_REF_NAME does not match package.json ($tag)." >&2
               exit 1
             fi
             echo "should_publish=true" >> "$GITHUB_OUTPUT"
-          elif git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+          elif [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "Manual run: publishing $tag wherever it is still missing."
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+          elif [ "$tag_exists" = "true" ]; then
             echo "Tag $tag already exists on origin; skipping release."
             echo "should_publish=false" >> "$GITHUB_OUTPUT"
           else
@@ -51,7 +69,9 @@ jobs:
       - run: npm ci
         if: steps.release.outputs.should_publish == 'true'
       - name: Tag release on main
-        if: steps.release.outputs.should_publish == 'true' && github.ref_type != 'tag'
+        if: >
+          steps.release.outputs.should_publish == 'true' && github.ref_type != 'tag' &&
+          steps.release.outputs.tag_exists != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -59,16 +79,93 @@ jobs:
           git push origin "${{ steps.release.outputs.tag }}"
       - name: Package
         if: steps.release.outputs.should_publish == 'true'
-        run: npx vsce package --out "codegraph-map-${{ steps.release.outputs.tag }}.vsix"
+        run: npx vsce package --out "${{ steps.release.outputs.vsix }}"
+      - uses: actions/upload-artifact@v4
+        if: steps.release.outputs.should_publish == 'true'
+        with:
+          name: vsix
+          path: ${{ steps.release.outputs.vsix }}
+          if-no-files-found: error
+          retention-days: 7
+
+  vs-marketplace:
+    name: VS Code Marketplace
+    needs: prepare
+    if: needs.prepare.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Marketplace Trusted Publishing
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
       - name: Publish to the VS Code Marketplace
-        if: steps.release.outputs.should_publish == 'true'
-        run: npx vsce publish --oidc --packagePath "codegraph-map-${{ steps.release.outputs.tag }}.vsix"
+        run: >
+          npx vsce publish --oidc --skip-duplicate
+          --packagePath "${{ needs.prepare.outputs.vsix }}"
+
+  open-vsx:
+    name: Open VSX
+    needs: prepare
+    if: needs.prepare.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      OVSX_PAT: ${{ secrets.OVSX_PAT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+      - name: Check the access token
+        run: |
+          if [ -z "$OVSX_PAT" ]; then
+            echo "The OVSX_PAT secret is missing (Settings > Secrets and variables > Actions)." >&2
+            exit 1
+          fi
+      - name: Create the namespace (first release only)
+        run: |
+          namespace=$(node -p "require('./package.json').publisher")
+          npx --yes ovsx@1.4.0 create-namespace "$namespace" \
+            || echo "Namespace $namespace already exists."
+      - name: Publish to Open VSX
+        run: npx --yes ovsx@1.4.0 publish "${{ needs.prepare.outputs.vsix }}" --skip-duplicate
+
+  github-release:
+    name: GitHub release
+    needs: prepare
+    if: needs.prepare.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the GitHub release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
       - name: Create the GitHub release
-        if: steps.release.outputs.should_publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >
-          gh release create "${{ steps.release.outputs.tag }}"
-          "codegraph-map-${{ steps.release.outputs.tag }}.vsix"
-          --title "${{ steps.release.outputs.tag }}"
-          --notes "See [CHANGELOG.md](CHANGELOG.md)."
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VSIX: ${{ needs.prepare.outputs.vsix }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists."
+            exit 0
+          fi
+          gh release create "$TAG" "$VSIX" --repo "$GITHUB_REPOSITORY" \
+            --title "$TAG" --notes "See [CHANGELOG.md](CHANGELOG.md)."

@@ -50,6 +50,9 @@ package:
 release version:
     npm version {{ version }} --no-git-tag-version
 
-# Measure graph quality on the Python showcase sample (writes the report to bench/results)
-eval-python:
-    node scripts/run.mjs scripts/eval-sample.ts samples/python-showcase --out bench/results/eval-python.md
+# Measure graph quality on a showcase sample: python, typescript, java, csharp or go (report in bench/results)
+eval lang="python":
+    node scripts/run.mjs scripts/eval-sample.ts samples/{{ lang }}-showcase --out bench/results/eval-{{ lang }}.md
+
+# Measure graph quality on every showcase sample
+eval-all: (eval "python") (eval "typescript") (eval "java") (eval "csharp") (eval "go")

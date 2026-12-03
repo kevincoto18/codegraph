@@ -8,7 +8,7 @@ A small but realistic order-processing app (`shop/`) with hand-written fakes
 have. Measure the current analyzer against it with:
 
 ```sh
-just eval-python
+just eval python
 # or: node scripts/run.mjs scripts/eval-sample.ts samples/python-showcase
 ```
 

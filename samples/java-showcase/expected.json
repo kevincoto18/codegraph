@@ -1,0 +1,696 @@
+{
+  "$comment": "Ground truth for scripts/eval-sample.ts; see README.md for the rules.",
+  "functions": {
+    "src/main/java/com/shop/config/Settings.java": [
+      "Settings.constructor",
+      "Settings.fromEnv",
+      "Settings.load",
+      "Settings.read",
+      "Settings.withCurrency",
+      "Settings.databaseUrl",
+      "Settings.smtpHost",
+      "Settings.currency"
+    ],
+    "src/main/java/com/shop/domain/Money.java": [
+      "Money.constructor",
+      "Money.of",
+      "Money.add",
+      "Money.scaled",
+      "Money.amount",
+      "Money.currency",
+      "Money.checkSameCurrency"
+    ],
+    "src/main/java/com/shop/domain/OrderStatus.java": ["OrderStatus.label", "OrderStatus.isFinal"],
+    "src/main/java/com/shop/domain/OrderLine.java": [
+      "OrderLine.constructor",
+      "OrderLine.subtotal",
+      "OrderLine.sku",
+      "OrderLine.quantity",
+      "OrderLine.unitPrice"
+    ],
+    "src/main/java/com/shop/domain/Order.java": [
+      "Order.constructor",
+      "Order.create",
+      "Order.addLine",
+      "Order.total",
+      "Order.summary",
+      "Order.isEmpty",
+      "Order.customer",
+      "Order.status",
+      "Order.lines",
+      "Order.replaceLines",
+      "Order.iterator",
+      "Order.Meta.constructor",
+      "Order.Meta.describe"
+    ],
+    "src/main/java/com/shop/domain/Registry.java": [
+      "Registry.register",
+      "Registry.find",
+      "Registry.findOr",
+      "Registry.size"
+    ],
+    "src/main/java/com/shop/events/OrderPlaced.java": [
+      "OrderPlaced.constructor",
+      "OrderPlaced.orderId",
+      "OrderPlaced.total"
+    ],
+    "src/main/java/com/shop/events/EventBus.java": [
+      "EventBus.constructor",
+      "EventBus.subscribe",
+      "EventBus.publish",
+      "EventBus.dispatch"
+    ],
+    "src/main/java/com/shop/ports/OrderRepository.java": [
+      "OrderRepository.save",
+      "OrderRepository.get",
+      "OrderRepository.listPending"
+    ],
+    "src/main/java/com/shop/ports/Notifier.java": ["Notifier.send", "Notifier.sendAll"],
+    "src/main/java/com/shop/ports/PaymentGateway.java": [
+      "PaymentGateway.charge",
+      "PaymentGateway.refund",
+      "PaymentGateway.log"
+    ],
+    "src/main/java/com/shop/adapters/Session.java": [
+      "Session.constructor",
+      "Session.begin",
+      "Session.add",
+      "Session.find",
+      "Session.close",
+      "Session.ensureOpen"
+    ],
+    "src/main/java/com/shop/adapters/SqlOrderRepository.java": [
+      "SqlOrderRepository.constructor",
+      "SqlOrderRepository.save",
+      "SqlOrderRepository.get",
+      "SqlOrderRepository.listPending",
+      "SqlOrderRepository.openSession"
+    ],
+    "src/main/java/com/shop/adapters/LoggingSupport.java": ["LoggingSupport.log"],
+    "src/main/java/com/shop/adapters/EmailNotifier.java": [
+      "EmailNotifier.constructor",
+      "EmailNotifier.send",
+      "EmailNotifier.format"
+    ],
+    "src/main/java/com/shop/adapters/SmsNotifier.java": [
+      "SmsNotifier.constructor",
+      "SmsNotifier.send",
+      "SmsNotifier.shorten"
+    ],
+    "src/main/java/com/shop/adapters/CompositeNotifier.java": [
+      "CompositeNotifier.constructor",
+      "CompositeNotifier.send"
+    ],
+    "src/main/java/com/shop/adapters/StripeGateway.java": [
+      "StripeGateway.constructor",
+      "StripeGateway.charge",
+      "StripeGateway.payload",
+      "StripeGateway.request"
+    ],
+    "src/main/java/com/shop/adapters/FakeGateway.java": ["FakeGateway.charge"],
+    "src/main/java/com/shop/util/Text.java": [
+      "Text.constructor",
+      "Text.slugify",
+      "Text.normalize",
+      "Text.truncate"
+    ],
+    "src/main/java/com/shop/util/Timing.java": [
+      "Timing.constructor",
+      "Timing.timed",
+      "Timing.retry",
+      "Timing.report"
+    ],
+    "src/main/java/com/shop/services/Pricing.java": [
+      "Pricing.constructor",
+      "Pricing.percentOff",
+      "Pricing.bulkRule",
+      "Pricing.lineKey",
+      "Pricing.applyDiscounts",
+      "Pricing.cheapest"
+    ],
+    "src/main/java/com/shop/services/OrderService.java": [
+      "OrderService.constructor",
+      "OrderService.create",
+      "OrderService.validate",
+      "OrderService.pendingCount",
+      "OrderService.placeOrder",
+      "OrderService.placeOrderAsync",
+      "OrderService.charge",
+      "OrderService.reserveStock",
+      "OrderService.Item.constructor",
+      "OrderService.Item.sku",
+      "OrderService.Item.quantity",
+      "OrderService.Item.price"
+    ],
+    "src/main/java/com/shop/services/Reporting.java": [
+      "Reporting.constructor",
+      "Reporting.statusCounts",
+      "Reporting.describe",
+      "Reporting.dailyReport"
+    ],
+    "src/main/java/com/shop/Container.java": [
+      "Container.constructor",
+      "Container.repo",
+      "Container.notifier",
+      "Container.payments",
+      "Container.createGateway",
+      "Container.buildService",
+      "Container.buildDefault"
+    ],
+    "src/main/java/com/shop/Application.java": [
+      "Application.constructor",
+      "Application.place",
+      "Application.report",
+      "Application.container",
+      "Application.service",
+      "Application.create",
+      "Application.main"
+    ],
+    "src/main/java/com/shop/Api.java": [
+      "Api.constructor",
+      "Api.route",
+      "Api.get",
+      "Api.post",
+      "Api.createOrder"
+    ],
+    "src/test/java/com/shop/OrderServiceTest.java": [
+      "OrderServiceTest.main",
+      "OrderServiceTest.testPlaceOrder",
+      "OrderServiceTest.testEmptyOrder",
+      "FakeRepository.save",
+      "FakeRepository.get",
+      "FakeRepository.listPending",
+      "FakeNotifier.send",
+      "FakeGateway.charge"
+    ]
+  },
+  "imports": {
+    "src/main/java/com/shop/domain/OrderLine.java": ["src/main/java/com/shop/domain/Money.java"],
+    "src/main/java/com/shop/domain/Order.java": [
+      "src/main/java/com/shop/domain/Money.java",
+      "src/main/java/com/shop/domain/OrderLine.java",
+      "src/main/java/com/shop/domain/OrderStatus.java"
+    ],
+    "src/main/java/com/shop/events/EventBus.java": [
+      "src/main/java/com/shop/events/OrderPlaced.java"
+    ],
+    "src/main/java/com/shop/ports/OrderRepository.java": [
+      "src/main/java/com/shop/domain/Order.java"
+    ],
+    "src/main/java/com/shop/ports/PaymentGateway.java": [
+      "src/main/java/com/shop/domain/Money.java"
+    ],
+    "src/main/java/com/shop/adapters/SqlOrderRepository.java": [
+      "src/main/java/com/shop/adapters/Session.java",
+      "src/main/java/com/shop/domain/Order.java",
+      "src/main/java/com/shop/domain/OrderStatus.java",
+      "src/main/java/com/shop/ports/OrderRepository.java"
+    ],
+    "src/main/java/com/shop/adapters/EmailNotifier.java": [
+      "src/main/java/com/shop/adapters/LoggingSupport.java",
+      "src/main/java/com/shop/ports/Notifier.java"
+    ],
+    "src/main/java/com/shop/adapters/SmsNotifier.java": [
+      "src/main/java/com/shop/adapters/EmailNotifier.java"
+    ],
+    "src/main/java/com/shop/adapters/CompositeNotifier.java": [
+      "src/main/java/com/shop/ports/Notifier.java"
+    ],
+    "src/main/java/com/shop/adapters/StripeGateway.java": [
+      "src/main/java/com/shop/domain/Money.java",
+      "src/main/java/com/shop/ports/PaymentGateway.java"
+    ],
+    "src/main/java/com/shop/adapters/FakeGateway.java": [
+      "src/main/java/com/shop/domain/Money.java",
+      "src/main/java/com/shop/ports/PaymentGateway.java"
+    ],
+    "src/main/java/com/shop/services/Pricing.java": [
+      "src/main/java/com/shop/domain/Money.java",
+      "src/main/java/com/shop/domain/OrderLine.java"
+    ],
+    "src/main/java/com/shop/services/OrderService.java": [
+      "src/main/java/com/shop/Container.java",
+      "src/main/java/com/shop/domain/Money.java",
+      "src/main/java/com/shop/domain/Order.java",
+      "src/main/java/com/shop/domain/OrderLine.java",
+      "src/main/java/com/shop/events/EventBus.java",
+      "src/main/java/com/shop/events/OrderPlaced.java",
+      "src/main/java/com/shop/ports/Notifier.java",
+      "src/main/java/com/shop/ports/OrderRepository.java",
+      "src/main/java/com/shop/ports/PaymentGateway.java",
+      "src/main/java/com/shop/services/Pricing.java",
+      "src/main/java/com/shop/util/Timing.java"
+    ],
+    "src/main/java/com/shop/services/Reporting.java": [
+      "src/main/java/com/shop/domain/Order.java",
+      "src/main/java/com/shop/domain/OrderStatus.java",
+      "src/main/java/com/shop/ports/OrderRepository.java",
+      "src/main/java/com/shop/util/Text.java"
+    ],
+    "src/main/java/com/shop/Container.java": [
+      "src/main/java/com/shop/adapters/CompositeNotifier.java",
+      "src/main/java/com/shop/adapters/EmailNotifier.java",
+      "src/main/java/com/shop/adapters/FakeGateway.java",
+      "src/main/java/com/shop/adapters/SmsNotifier.java",
+      "src/main/java/com/shop/adapters/SqlOrderRepository.java",
+      "src/main/java/com/shop/adapters/StripeGateway.java",
+      "src/main/java/com/shop/config/Settings.java",
+      "src/main/java/com/shop/domain/Registry.java",
+      "src/main/java/com/shop/ports/Notifier.java",
+      "src/main/java/com/shop/ports/PaymentGateway.java",
+      "src/main/java/com/shop/services/OrderService.java",
+      "src/main/java/com/shop/services/Pricing.java"
+    ],
+    "src/main/java/com/shop/Application.java": [
+      "src/main/java/com/shop/Container.java",
+      "src/main/java/com/shop/domain/Order.java",
+      "src/main/java/com/shop/services/OrderService.java",
+      "src/main/java/com/shop/services/Reporting.java"
+    ],
+    "src/main/java/com/shop/Api.java": [
+      "src/main/java/com/shop/Application.java",
+      "src/main/java/com/shop/domain/Order.java",
+      "src/main/java/com/shop/services/OrderService.java"
+    ],
+    "src/test/java/com/shop/OrderServiceTest.java": [
+      "src/main/java/com/shop/domain/Money.java",
+      "src/main/java/com/shop/domain/Order.java",
+      "src/main/java/com/shop/ports/Notifier.java",
+      "src/main/java/com/shop/ports/OrderRepository.java",
+      "src/main/java/com/shop/ports/PaymentGateway.java",
+      "src/main/java/com/shop/services/OrderService.java"
+    ]
+  },
+  "calls": {
+    "src/main/java/com/shop/config/Settings.java#Settings.fromEnv": [
+      ["src/main/java/com/shop/config/Settings.java#Settings.constructor", "constructor"],
+      ["src/main/java/com/shop/config/Settings.java#Settings.read", "implicit-static"]
+    ],
+    "src/main/java/com/shop/config/Settings.java#Settings.load": [
+      ["src/main/java/com/shop/config/Settings.java#Settings.fromEnv", "implicit-static"]
+    ],
+    "src/main/java/com/shop/config/Settings.java#Settings.withCurrency": [
+      ["src/main/java/com/shop/config/Settings.java#Settings.constructor", "constructor"]
+    ],
+    "src/main/java/com/shop/domain/Money.java#Money.of": [
+      ["src/main/java/com/shop/domain/Money.java#Money.constructor", "constructor"]
+    ],
+    "src/main/java/com/shop/domain/Money.java#Money.add": [
+      ["src/main/java/com/shop/domain/Money.java#Money.checkSameCurrency", "implicit-static"],
+      ["src/main/java/com/shop/domain/Money.java#Money.constructor", "constructor"]
+    ],
+    "src/main/java/com/shop/domain/Money.java#Money.scaled": [
+      ["src/main/java/com/shop/domain/Money.java#Money.constructor", "constructor"]
+    ],
+    "src/main/java/com/shop/domain/OrderLine.java#OrderLine.subtotal": [
+      ["src/main/java/com/shop/domain/Money.java#Money.scaled", "field-type"]
+    ],
+    "src/main/java/com/shop/domain/Order.java#Order.create": [
+      ["src/main/java/com/shop/domain/Order.java#Order.constructor", "constructor"]
+    ],
+    "src/main/java/com/shop/domain/Order.java#Order.addLine": [
+      ["src/main/java/com/shop/domain/OrderLine.java#OrderLine.constructor", "constructor"],
+      ["src/main/java/com/shop/domain/Money.java#Money.of", "static-method"]
+    ],
+    "src/main/java/com/shop/domain/Order.java#Order.total": [
+      ["src/main/java/com/shop/domain/Money.java#Money.of", "static-method"],
+      ["src/main/java/com/shop/domain/Money.java#Money.add", "local-variable"],
+      ["src/main/java/com/shop/domain/OrderLine.java#OrderLine.subtotal", "loop-variable"]
+    ],
+    "src/main/java/com/shop/domain/Order.java#Order.summary": [
+      ["src/main/java/com/shop/domain/OrderStatus.java#OrderStatus.label", "field-type"],
+      ["src/main/java/com/shop/domain/Order.java#Order.total", "implicit-this"],
+      ["src/main/java/com/shop/domain/Money.java#Money.amount", "return-type"]
+    ],
+    "src/main/java/com/shop/domain/Registry.java#Registry.findOr": [
+      ["src/main/java/com/shop/domain/Registry.java#Registry.find", "implicit-this"]
+    ],
+    "src/main/java/com/shop/events/EventBus.java#EventBus.publish": [
+      ["src/main/java/com/shop/events/EventBus.java#EventBus.dispatch", "implicit-static"]
+    ],
+    "src/main/java/com/shop/ports/Notifier.java#Notifier.sendAll": [
+      ["src/main/java/com/shop/ports/Notifier.java#Notifier.send", "default-method"],
+      [
+        "src/main/java/com/shop/adapters/EmailNotifier.java#EmailNotifier.send",
+        "interface-implementation"
+      ],
+      [
+        "src/main/java/com/shop/adapters/SmsNotifier.java#SmsNotifier.send",
+        "interface-implementation"
+      ],
+      [
+        "src/main/java/com/shop/adapters/CompositeNotifier.java#CompositeNotifier.send",
+        "interface-implementation"
+      ],
+      ["src/test/java/com/shop/OrderServiceTest.java#FakeNotifier.send", "interface-implementation"]
+    ],
+    "src/main/java/com/shop/ports/PaymentGateway.java#PaymentGateway.refund": [
+      ["src/main/java/com/shop/ports/PaymentGateway.java#PaymentGateway.log", "implicit-this"]
+    ],
+    "src/main/java/com/shop/adapters/Session.java#Session.add": [
+      ["src/main/java/com/shop/adapters/Session.java#Session.ensureOpen", "implicit-this"]
+    ],
+    "src/main/java/com/shop/adapters/Session.java#Session.find": [
+      ["src/main/java/com/shop/adapters/Session.java#Session.ensureOpen", "implicit-this"]
+    ],
+    "src/main/java/com/shop/adapters/SqlOrderRepository.java#SqlOrderRepository.save": [
+      ["src/main/java/com/shop/domain/Order.java#Order.customer", "parameter-type"],
+      [
+        "src/main/java/com/shop/adapters/SqlOrderRepository.java#SqlOrderRepository.openSession",
+        "implicit-this"
+      ],
+      ["src/main/java/com/shop/adapters/Session.java#Session.add", "try-with-resources"]
+    ],
+    "src/main/java/com/shop/adapters/SqlOrderRepository.java#SqlOrderRepository.listPending": [
+      ["src/main/java/com/shop/domain/Order.java#Order.status", "lambda-parameter"]
+    ],
+    "src/main/java/com/shop/adapters/SqlOrderRepository.java#SqlOrderRepository.openSession": [
+      ["src/main/java/com/shop/adapters/Session.java#Session.constructor", "constructor"],
+      ["src/main/java/com/shop/adapters/Session.java#Session.begin", "chained-call"]
+    ],
+    "src/main/java/com/shop/adapters/EmailNotifier.java#EmailNotifier.send": [
+      ["src/main/java/com/shop/adapters/EmailNotifier.java#EmailNotifier.format", "implicit-this"],
+      ["src/main/java/com/shop/adapters/LoggingSupport.java#LoggingSupport.log", "inherited"]
+    ],
+    "src/main/java/com/shop/adapters/SmsNotifier.java#SmsNotifier.constructor": [
+      ["src/main/java/com/shop/adapters/EmailNotifier.java#EmailNotifier.constructor", "super"]
+    ],
+    "src/main/java/com/shop/adapters/SmsNotifier.java#SmsNotifier.send": [
+      ["src/main/java/com/shop/adapters/EmailNotifier.java#EmailNotifier.send", "super"],
+      ["src/main/java/com/shop/adapters/SmsNotifier.java#SmsNotifier.shorten", "implicit-this"]
+    ],
+    "src/main/java/com/shop/adapters/CompositeNotifier.java#CompositeNotifier.send": [
+      ["src/main/java/com/shop/ports/Notifier.java#Notifier.send", "loop-variable"],
+      [
+        "src/main/java/com/shop/adapters/EmailNotifier.java#EmailNotifier.send",
+        "interface-implementation"
+      ],
+      [
+        "src/main/java/com/shop/adapters/SmsNotifier.java#SmsNotifier.send",
+        "interface-implementation"
+      ],
+      ["src/test/java/com/shop/OrderServiceTest.java#FakeNotifier.send", "interface-implementation"]
+    ],
+    "src/main/java/com/shop/adapters/StripeGateway.java#StripeGateway.charge": [
+      ["src/main/java/com/shop/adapters/StripeGateway.java#StripeGateway.payload", "implicit-this"],
+      ["src/main/java/com/shop/adapters/StripeGateway.java#StripeGateway.request", "implicit-this"]
+    ],
+    "src/main/java/com/shop/adapters/StripeGateway.java#StripeGateway.payload": [
+      ["src/main/java/com/shop/domain/Money.java#Money.amount", "parameter-type"]
+    ],
+    "src/main/java/com/shop/adapters/StripeGateway.java#StripeGateway.request": [
+      ["src/main/java/com/shop/ports/PaymentGateway.java#PaymentGateway.log", "inherited"]
+    ],
+    "src/main/java/com/shop/util/Text.java#Text.slugify": [
+      ["src/main/java/com/shop/util/Text.java#Text.normalize", "implicit-static"]
+    ],
+    "src/main/java/com/shop/util/Timing.java#Timing.timed": [
+      ["src/main/java/com/shop/util/Timing.java#Timing.report", "implicit-static"]
+    ],
+    "src/main/java/com/shop/util/Timing.java#Timing.retry": [
+      ["src/main/java/com/shop/util/Timing.java#Timing.report", "implicit-static"]
+    ],
+    "src/main/java/com/shop/services/Pricing.java": [
+      ["src/main/java/com/shop/services/Pricing.java#Pricing.percentOff", "field-initializer"]
+    ],
+    "src/main/java/com/shop/services/Pricing.java#Pricing.percentOff": [
+      ["src/main/java/com/shop/domain/OrderLine.java#OrderLine.constructor", "constructor"],
+      ["src/main/java/com/shop/domain/OrderLine.java#OrderLine.sku", "parameter-type"],
+      ["src/main/java/com/shop/domain/OrderLine.java#OrderLine.quantity", "parameter-type"],
+      ["src/main/java/com/shop/domain/OrderLine.java#OrderLine.unitPrice", "parameter-type"],
+      ["src/main/java/com/shop/domain/Money.java#Money.scaled", "return-type"]
+    ],
+    "src/main/java/com/shop/services/Pricing.java#Pricing.bulkRule": [
+      ["src/main/java/com/shop/domain/OrderLine.java#OrderLine.quantity", "lambda-parameter"],
+      ["src/main/java/com/shop/services/Pricing.java#Pricing.percentOff", "implicit-static"]
+    ],
+    "src/main/java/com/shop/services/Pricing.java#Pricing.lineKey": [
+      ["src/main/java/com/shop/domain/OrderLine.java#OrderLine.subtotal", "parameter-type"],
+      ["src/main/java/com/shop/domain/Money.java#Money.amount", "return-type"]
+    ],
+    "src/main/java/com/shop/services/Pricing.java#Pricing.applyDiscounts": [
+      ["src/main/java/com/shop/services/Pricing.java#Pricing.lineKey", "method-reference"]
+    ],
+    "src/main/java/com/shop/services/Pricing.java#Pricing.cheapest": [
+      ["src/main/java/com/shop/domain/OrderLine.java#OrderLine.subtotal", "lambda-parameter"],
+      ["src/main/java/com/shop/domain/Money.java#Money.amount", "return-type"]
+    ],
+    "src/main/java/com/shop/services/OrderService.java#OrderService.create": [
+      ["src/main/java/com/shop/services/OrderService.java#OrderService.constructor", "constructor"],
+      ["src/main/java/com/shop/Container.java#Container.repo", "parameter-type"],
+      ["src/main/java/com/shop/Container.java#Container.notifier", "parameter-type"],
+      ["src/main/java/com/shop/Container.java#Container.payments", "parameter-type"]
+    ],
+    "src/main/java/com/shop/services/OrderService.java#OrderService.pendingCount": [
+      [
+        "src/main/java/com/shop/ports/OrderRepository.java#OrderRepository.listPending",
+        "field-type"
+      ],
+      [
+        "src/main/java/com/shop/adapters/SqlOrderRepository.java#SqlOrderRepository.listPending",
+        "interface-implementation"
+      ],
+      [
+        "src/test/java/com/shop/OrderServiceTest.java#FakeRepository.listPending",
+        "interface-implementation"
+      ]
+    ],
+    "src/main/java/com/shop/services/OrderService.java#OrderService.placeOrder": [
+      [
+        "src/main/java/com/shop/services/OrderService.java#OrderService.validate",
+        "implicit-static"
+      ],
+      ["src/main/java/com/shop/domain/Order.java#Order.constructor", "constructor"],
+      ["src/main/java/com/shop/domain/Order.java#Order.addLine", "var-inference"],
+      ["src/main/java/com/shop/services/OrderService.java#OrderService.Item.sku", "loop-variable"],
+      [
+        "src/main/java/com/shop/services/OrderService.java#OrderService.Item.quantity",
+        "loop-variable"
+      ],
+      [
+        "src/main/java/com/shop/services/OrderService.java#OrderService.Item.price",
+        "loop-variable"
+      ],
+      ["src/main/java/com/shop/domain/Order.java#Order.replaceLines", "var-inference"],
+      ["src/main/java/com/shop/services/Pricing.java#Pricing.applyDiscounts", "static-method"],
+      ["src/main/java/com/shop/domain/Order.java#Order.lines", "var-inference"],
+      ["src/main/java/com/shop/ports/OrderRepository.java#OrderRepository.save", "field-type"],
+      [
+        "src/main/java/com/shop/adapters/SqlOrderRepository.java#SqlOrderRepository.save",
+        "interface-implementation"
+      ],
+      [
+        "src/test/java/com/shop/OrderServiceTest.java#FakeRepository.save",
+        "interface-implementation"
+      ],
+      ["src/main/java/com/shop/services/OrderService.java#OrderService.charge", "implicit-this"],
+      ["src/main/java/com/shop/ports/Notifier.java#Notifier.send", "field-type"],
+      [
+        "src/main/java/com/shop/adapters/EmailNotifier.java#EmailNotifier.send",
+        "interface-implementation"
+      ],
+      [
+        "src/main/java/com/shop/adapters/SmsNotifier.java#SmsNotifier.send",
+        "interface-implementation"
+      ],
+      [
+        "src/main/java/com/shop/adapters/CompositeNotifier.java#CompositeNotifier.send",
+        "interface-implementation"
+      ],
+      [
+        "src/test/java/com/shop/OrderServiceTest.java#FakeNotifier.send",
+        "interface-implementation"
+      ],
+      ["src/main/java/com/shop/domain/Order.java#Order.summary", "var-inference"],
+      ["src/main/java/com/shop/events/EventBus.java#EventBus.publish", "static-method"],
+      ["src/main/java/com/shop/events/OrderPlaced.java#OrderPlaced.constructor", "constructor"],
+      ["src/main/java/com/shop/domain/Order.java#Order.total", "var-inference"],
+      ["src/main/java/com/shop/domain/Money.java#Money.amount", "return-type"]
+    ],
+    "src/main/java/com/shop/services/OrderService.java#OrderService.placeOrderAsync": [
+      [
+        "src/main/java/com/shop/services/OrderService.java#OrderService.reserveStock",
+        "implicit-this"
+      ],
+      ["src/main/java/com/shop/services/OrderService.java#OrderService.placeOrder", "lambda-body"]
+    ],
+    "src/main/java/com/shop/services/OrderService.java#OrderService.charge": [
+      ["src/main/java/com/shop/util/Timing.java#Timing.retry", "static-method"],
+      ["src/main/java/com/shop/ports/PaymentGateway.java#PaymentGateway.charge", "field-type"],
+      [
+        "src/main/java/com/shop/adapters/StripeGateway.java#StripeGateway.charge",
+        "abstract-implementation"
+      ],
+      [
+        "src/main/java/com/shop/adapters/FakeGateway.java#FakeGateway.charge",
+        "abstract-implementation"
+      ],
+      [
+        "src/test/java/com/shop/OrderServiceTest.java#FakeGateway.charge",
+        "abstract-implementation"
+      ],
+      ["src/main/java/com/shop/domain/Order.java#Order.customer", "lambda-body"],
+      ["src/main/java/com/shop/domain/Order.java#Order.total", "lambda-body"]
+    ],
+    "src/main/java/com/shop/services/Reporting.java#Reporting.statusCounts": [
+      [
+        "src/main/java/com/shop/ports/OrderRepository.java#OrderRepository.listPending",
+        "parameter-type"
+      ],
+      [
+        "src/main/java/com/shop/adapters/SqlOrderRepository.java#SqlOrderRepository.listPending",
+        "interface-implementation"
+      ],
+      [
+        "src/test/java/com/shop/OrderServiceTest.java#FakeRepository.listPending",
+        "interface-implementation"
+      ],
+      ["src/main/java/com/shop/domain/Order.java#Order.status", "loop-variable"],
+      ["src/main/java/com/shop/domain/OrderStatus.java#OrderStatus.label", "return-type"]
+    ],
+    "src/main/java/com/shop/services/Reporting.java#Reporting.describe": [
+      ["src/main/java/com/shop/domain/Order.java#Order.status", "parameter-type"],
+      ["src/main/java/com/shop/domain/OrderStatus.java#OrderStatus.label", "return-type"],
+      ["src/main/java/com/shop/util/Text.java#Text.slugify", "static-method"],
+      ["src/main/java/com/shop/util/Text.java#Text.truncate", "static-method"],
+      ["src/main/java/com/shop/domain/Order.java#Order.customer", "parameter-type"],
+      ["src/main/java/com/shop/domain/Order.java#Order.summary", "parameter-type"]
+    ],
+    "src/main/java/com/shop/services/Reporting.java#Reporting.dailyReport": [
+      [
+        "src/main/java/com/shop/ports/OrderRepository.java#OrderRepository.listPending",
+        "parameter-type"
+      ],
+      [
+        "src/main/java/com/shop/adapters/SqlOrderRepository.java#SqlOrderRepository.listPending",
+        "interface-implementation"
+      ],
+      [
+        "src/test/java/com/shop/OrderServiceTest.java#FakeRepository.listPending",
+        "interface-implementation"
+      ],
+      ["src/main/java/com/shop/services/Reporting.java#Reporting.describe", "method-reference"],
+      ["src/main/java/com/shop/domain/Order.java#Order.Meta.describe", "nested-class"]
+    ],
+    "src/main/java/com/shop/Container.java#Container.constructor": [
+      [
+        "src/main/java/com/shop/adapters/SqlOrderRepository.java#SqlOrderRepository.constructor",
+        "constructor"
+      ],
+      ["src/main/java/com/shop/config/Settings.java#Settings.databaseUrl", "parameter-type"],
+      [
+        "src/main/java/com/shop/adapters/CompositeNotifier.java#CompositeNotifier.constructor",
+        "constructor"
+      ],
+      [
+        "src/main/java/com/shop/adapters/EmailNotifier.java#EmailNotifier.constructor",
+        "constructor"
+      ],
+      ["src/main/java/com/shop/config/Settings.java#Settings.smtpHost", "parameter-type"],
+      ["src/main/java/com/shop/adapters/SmsNotifier.java#SmsNotifier.constructor", "constructor"]
+    ],
+    "src/main/java/com/shop/Container.java#Container.payments": [
+      ["src/main/java/com/shop/domain/Registry.java#Registry.find", "field-type"],
+      ["src/main/java/com/shop/domain/Registry.java#Registry.register", "field-type"],
+      ["src/main/java/com/shop/Container.java#Container.createGateway", "lambda-body"]
+    ],
+    "src/main/java/com/shop/Container.java#Container.createGateway": [
+      ["src/main/java/com/shop/config/Settings.java#Settings.databaseUrl", "field-type"],
+      [
+        "src/main/java/com/shop/adapters/StripeGateway.java#StripeGateway.constructor",
+        "constructor"
+      ]
+    ],
+    "src/main/java/com/shop/Container.java#Container.buildService": [
+      ["src/main/java/com/shop/services/OrderService.java#OrderService.constructor", "constructor"],
+      ["src/main/java/com/shop/Container.java#Container.payments", "implicit-this"],
+      ["src/main/java/com/shop/services/Pricing.java#Pricing.bulkRule", "static-method"]
+    ],
+    "src/main/java/com/shop/Container.java#Container.buildDefault": [
+      ["src/main/java/com/shop/Container.java#Container.constructor", "constructor"],
+      ["src/main/java/com/shop/config/Settings.java#Settings.load", "static-method"]
+    ],
+    "src/main/java/com/shop/Application.java#Application.constructor": [
+      ["src/main/java/com/shop/Container.java#Container.buildService", "parameter-type"]
+    ],
+    "src/main/java/com/shop/Application.java#Application.place": [
+      ["src/main/java/com/shop/services/OrderService.java#OrderService.placeOrder", "field-type"],
+      ["src/main/java/com/shop/domain/Order.java#Order.summary", "local-variable"]
+    ],
+    "src/main/java/com/shop/Application.java#Application.report": [
+      ["src/main/java/com/shop/services/Reporting.java#Reporting.dailyReport", "static-method"],
+      ["src/main/java/com/shop/Container.java#Container.repo", "field-type"]
+    ],
+    "src/main/java/com/shop/Application.java#Application.create": [
+      ["src/main/java/com/shop/Application.java#Application.constructor", "constructor"],
+      ["src/main/java/com/shop/Container.java#Container.buildDefault", "static-method"]
+    ],
+    "src/main/java/com/shop/Application.java#Application.main": [
+      ["src/main/java/com/shop/Application.java#Application.create", "implicit-static"],
+      ["src/main/java/com/shop/Application.java#Application.place", "local-variable"],
+      [
+        "src/main/java/com/shop/services/OrderService.java#OrderService.Item.constructor",
+        "nested-class"
+      ],
+      ["src/main/java/com/shop/Application.java#Application.report", "local-variable"]
+    ],
+    "src/main/java/com/shop/Api.java#Api.constructor": [
+      ["src/main/java/com/shop/Api.java#Api.post", "implicit-this"],
+      ["src/main/java/com/shop/Api.java#Api.get", "chained-call"],
+      ["src/main/java/com/shop/Api.java#Api.createOrder", "method-reference"],
+      ["src/main/java/com/shop/Application.java#Application.report", "lambda-body"]
+    ],
+    "src/main/java/com/shop/Api.java#Api.get": [
+      ["src/main/java/com/shop/Api.java#Api.route", "implicit-this"]
+    ],
+    "src/main/java/com/shop/Api.java#Api.post": [
+      ["src/main/java/com/shop/Api.java#Api.route", "implicit-this"]
+    ],
+    "src/main/java/com/shop/Api.java#Api.createOrder": [
+      ["src/main/java/com/shop/Application.java#Application.service", "field-type"],
+      [
+        "src/main/java/com/shop/services/OrderService.java#OrderService.placeOrder",
+        "local-variable"
+      ],
+      ["src/main/java/com/shop/domain/Order.java#Order.summary", "local-variable"],
+      [
+        "src/main/java/com/shop/services/OrderService.java#OrderService.pendingCount",
+        "local-variable"
+      ]
+    ],
+    "src/test/java/com/shop/OrderServiceTest.java#OrderServiceTest.main": [
+      [
+        "src/test/java/com/shop/OrderServiceTest.java#OrderServiceTest.testPlaceOrder",
+        "implicit-static"
+      ],
+      [
+        "src/test/java/com/shop/OrderServiceTest.java#OrderServiceTest.testEmptyOrder",
+        "implicit-static"
+      ]
+    ],
+    "src/test/java/com/shop/OrderServiceTest.java#OrderServiceTest.testPlaceOrder": [
+      ["src/main/java/com/shop/services/OrderService.java#OrderService.constructor", "constructor"],
+      [
+        "src/main/java/com/shop/services/OrderService.java#OrderService.Item.constructor",
+        "nested-class"
+      ],
+      [
+        "src/main/java/com/shop/services/OrderService.java#OrderService.placeOrder",
+        "local-variable"
+      ],
+      ["src/main/java/com/shop/domain/Order.java#Order.total", "local-variable"],
+      ["src/main/java/com/shop/domain/Money.java#Money.amount", "return-type"],
+      [
+        "src/main/java/com/shop/services/OrderService.java#OrderService.pendingCount",
+        "local-variable"
+      ]
+    ],
+    "src/test/java/com/shop/OrderServiceTest.java#FakeGateway.charge": [
+      ["src/main/java/com/shop/domain/Money.java#Money.amount", "parameter-type"]
+    ],
+    "src/test/java/com/shop/OrderServiceTest.java#OrderServiceTest.testEmptyOrder": [
+      ["src/main/java/com/shop/domain/Order.java#Order.create", "static-method"],
+      ["src/main/java/com/shop/domain/Order.java#Order.isEmpty", "return-type"]
+    ]
+  }
+}

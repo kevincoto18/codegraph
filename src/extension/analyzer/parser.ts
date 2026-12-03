@@ -3,15 +3,17 @@
  *
  * @remarks Uses `ts.createSourceFile` only (no `Program`, no type checker), so
  * each file is parsed independently and cheaply. The output is raw: module
- * specifiers and call targets are resolved later by the linker.
+ * specifiers and call targets are resolved later by the linker, which
+ * evaluates the uses recorded by `tsModelBuilder.ts` with types.
  */
 import * as ts from 'typescript';
 
 import type { FunctionKind, RelPath } from '../../shared';
+import type { TsFunctionSource } from './tsModelBuilder';
+import { buildTsModel } from './tsModelBuilder';
 import { TYPESCRIPT_LANGUAGE } from './typescriptLanguage';
 import type {
   ImportBinding,
-  ParsedCall,
   ParsedExport,
   ParsedFile,
   ParsedFunction,
@@ -32,13 +34,12 @@ type CommonJsExportTarget =
   { readonly kind: 'module' } | { readonly kind: 'named'; readonly name: string };
 
 /** Input needed to build a {@link ParsedFunction}. */
-interface FunctionDescriptor {
+interface FunctionDescriptor extends TsFunctionSource {
   readonly name: string;
-  readonly className?: string;
   readonly functionKind: FunctionKind;
   /** Node whose start line is reported as the function's line. */
   readonly declaration: ts.Node;
-  /** Node whose end line is reported and whose subtree is scanned for calls. */
+  /** Node whose end line is reported. */
   readonly body: ts.Node;
   readonly exported: boolean;
 }
@@ -69,12 +70,23 @@ export function parseSource(filePath: RelPath, content: string): ParsedFile {
   );
   const exports = collectExports(sourceFile);
   const exportedLocalNames = new Set(exports.map((entry) => entry.localName));
+  const descriptors = collectFunctionDescriptors(sourceFile, exportedLocalNames);
+  const model = buildTsModel(sourceFile, descriptors);
+  const dynamicImports = model.dynamicImports.map(([specifier, line]): ParsedImport => ({
+    specifier,
+    syntax: 'import',
+    line,
+    bindings: [],
+  }));
 
   return {
     filePath,
-    imports: collectImports(sourceFile),
-    functions: collectFunctions(sourceFile, exportedLocalNames),
+    imports: [...collectImports(sourceFile), ...dynamicImports],
+    functions: descriptors.map((descriptor, index) =>
+      buildParsedFunction(descriptor, sourceFile, model.functions[index]),
+    ),
     exports,
+    typescript: model.module,
   };
 }
 
@@ -313,7 +325,19 @@ function getImportsFromStatement(
     statement.moduleSpecifier !== undefined &&
     ts.isStringLiteral(statement.moduleSpecifier)
   ) {
-    return [{ specifier: statement.moduleSpecifier.text, syntax: 're-export', line, bindings: [] }];
+    const specifier = statement.moduleSpecifier.text;
+    const clause = statement.exportClause;
+    if (clause === undefined) {
+      return [{ specifier, syntax: 're-export', line, bindings: [], star: true }];
+    }
+    const reexports: ImportBinding[] = ts.isNamespaceExport(clause)
+      ? [{ kind: 'namespace', importedName: '*', localName: clause.name.text }]
+      : clause.elements.map((element) => ({
+          kind: 'named',
+          importedName: (element.propertyName ?? element.name).text,
+          localName: element.name.text,
+        }));
+    return [{ specifier, syntax: 're-export', line, bindings: [], reexports }];
   }
 
   if (
@@ -459,7 +483,13 @@ function collectExports(sourceFile: ts.SourceFile): ParsedExport[] {
  * @returns Zero or more export entries.
  */
 function getExportsFromStatement(statement: ts.Statement): ParsedExport[] {
-  if (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) {
+  if (
+    ts.isFunctionDeclaration(statement) ||
+    ts.isClassDeclaration(statement) ||
+    ts.isInterfaceDeclaration(statement) ||
+    ts.isEnumDeclaration(statement) ||
+    ts.isTypeAliasDeclaration(statement)
+  ) {
     if (!hasModifier(statement, ts.SyntaxKind.ExportKeyword)) {
       return [];
     }
@@ -483,16 +513,14 @@ function getExportsFromStatement(statement: ts.Statement): ParsedExport[] {
   if (
     ts.isExportDeclaration(statement) &&
     statement.moduleSpecifier === undefined &&
-    !statement.isTypeOnly &&
     statement.exportClause !== undefined &&
     ts.isNamedExports(statement.exportClause)
   ) {
-    return statement.exportClause.elements
-      .filter((element) => !element.isTypeOnly)
-      .map((element) => ({
-        exportedName: element.name.text,
-        localName: (element.propertyName ?? element.name).text,
-      }));
+    // Type-only exports too: calls are resolved through interfaces and types.
+    return statement.exportClause.elements.map((element) => ({
+      exportedName: element.name.text,
+      localName: (element.propertyName ?? element.name).text,
+    }));
   }
 
   if (ts.isExportAssignment(statement)) {
@@ -585,22 +613,23 @@ function getObjectLiteralExports(literal: ts.ObjectLiteralExpression): ParsedExp
 // ---------------------------------------------------------------------------
 
 /**
- * Collects every top-level function, function-valued variable, class member
- * and CommonJS-exported function of a file.
+ * Describes every top-level function, function-valued variable, class
+ * member, interface method, method of an object-literal constant and
+ * CommonJS-exported function of a file.
  *
  * @param sourceFile - Parsed file.
  * @param exportedLocalNames - Local names backed by an export entry.
- * @returns Parsed functions in source order.
+ * @returns Function descriptors in source order.
  */
-function collectFunctions(
+function collectFunctionDescriptors(
   sourceFile: ts.SourceFile,
   exportedLocalNames: ReadonlySet<string>,
-): ParsedFunction[] {
+): FunctionDescriptor[] {
   const descriptors: FunctionDescriptor[] = [];
   for (const statement of sourceFile.statements) {
     descriptors.push(...getFunctionDescriptors(statement, exportedLocalNames));
   }
-  return descriptors.map((descriptor) => buildParsedFunction(descriptor, sourceFile));
+  return descriptors;
 }
 
 /**
@@ -625,6 +654,7 @@ function getFunctionDescriptors(
         functionKind: 'function',
         declaration: statement,
         body: statement.body,
+        fn: statement,
         exported: exportedLocalNames.has(name),
       },
     ];
@@ -637,6 +667,10 @@ function getFunctionDescriptors(
   if (ts.isClassDeclaration(statement)) {
     const className = statement.name?.text ?? DEFAULT_EXPORT_NAME;
     return getClassMemberDescriptors(statement, className, exportedLocalNames.has(className));
+  }
+
+  if (ts.isInterfaceDeclaration(statement)) {
+    return getInterfaceMethodDescriptors(statement, exportedLocalNames.has(statement.name.text));
   }
 
   if (ts.isExportAssignment(statement)) {
@@ -655,11 +689,13 @@ function getFunctionDescriptors(
 }
 
 /**
- * Describes functions assigned to variables (`const foo = () => {}`).
+ * Describes functions assigned to variables (`const foo = () => {}`) and the
+ * methods of object literals assigned to constants
+ * (`const handlers = { create() {} }` gives `handlers.create`).
  *
  * @param statement - Variable statement.
  * @param exportedLocalNames - Local names backed by an export entry.
- * @returns One descriptor per declaration initialized with a function.
+ * @returns One descriptor per function.
  */
 function getVariableFunctionDescriptors(
   statement: ts.VariableStatement,
@@ -670,11 +706,15 @@ function getVariableFunctionDescriptors(
     if (!ts.isIdentifier(declaration.name) || declaration.initializer === undefined) {
       continue;
     }
+    const name = declaration.name.text;
     const value = unwrapExpression(declaration.initializer);
     if (isFunctionExpressionLike(value)) {
-      const name = declaration.name.text;
       descriptors.push(
         createExpressionDescriptor(name, statement, value, exportedLocalNames.has(name)),
+      );
+    } else if (ts.isObjectLiteralExpression(value)) {
+      descriptors.push(
+        ...getObjectLiteralFunctionDescriptors(value, name, exportedLocalNames.has(name)),
       );
     }
   }
@@ -682,12 +722,13 @@ function getVariableFunctionDescriptors(
 }
 
 /**
- * Describes the methods, constructor and function-valued properties of a class.
+ * Describes the methods, constructor, getters and function-valued properties
+ * of a class.
  *
  * @param declaration - Class declaration.
  * @param className - Class name (`default` for anonymous default exports).
  * @param exported - Whether the class is exported.
- * @returns One descriptor per member with a body.
+ * @returns One descriptor per member with a body, and per abstract method.
  */
 function getClassMemberDescriptors(
   declaration: ts.ClassDeclaration,
@@ -695,9 +736,26 @@ function getClassMemberDescriptors(
   exported: boolean,
 ): FunctionDescriptor[] {
   const descriptors: FunctionDescriptor[] = [];
+  const names = new Set<string>();
+  const setters = new Map<string, ts.SetAccessorDeclaration>();
   for (const member of declaration.members) {
-    const descriptor = getClassMemberDescriptor(member, className, exported);
-    if (descriptor !== null) {
+    if (ts.isSetAccessorDeclaration(member) && member.body !== undefined) {
+      const name = getPropertyNameText(member.name);
+      if (name !== null && !setters.has(name)) {
+        setters.set(name, member);
+      }
+    }
+  }
+  const getters = new Set(
+    declaration.members
+      .filter(ts.isGetAccessorDeclaration)
+      .map((member) => getPropertyNameText(member.name)),
+  );
+  for (const member of declaration.members) {
+    const descriptor = getClassMemberDescriptor(member, className, exported, getters, setters);
+    // Overloads, abstract overloads and accessor pairs are one node.
+    if (descriptor !== null && !names.has(descriptor.name)) {
+      names.add(descriptor.name);
       descriptors.push(descriptor);
     }
   }
@@ -705,35 +763,105 @@ function getClassMemberDescriptors(
 }
 
 /**
- * Describes a single class member if it is function-like and has a body.
+ * Describes a single class member if it is function-like.
  *
  * @param member - Class member.
  * @param className - Enclosing class name.
  * @param exported - Whether the class is exported.
- * @returns A descriptor, or `null` for fields, accessors, signatures and computed names.
+ * @param getters - Names of the class getters.
+ * @param setters - Setters of the class, by name.
+ * @returns A descriptor, or `null` for fields, overload signatures and computed names.
  */
 function getClassMemberDescriptor(
   member: ts.ClassElement,
   className: string,
   exported: boolean,
+  getters: ReadonlySet<string | null>,
+  setters: ReadonlyMap<string, ts.SetAccessorDeclaration>,
 ): FunctionDescriptor | null {
   if (ts.isConstructorDeclaration(member) && member.body !== undefined) {
-    return createMethodDescriptor('constructor', className, member, member.body, exported);
+    return createMethodDescriptor('constructor', className, member, member.body, exported, member);
   }
-  if (ts.isMethodDeclaration(member) && member.body !== undefined) {
+  if (ts.isMethodDeclaration(member)) {
     const name = getPropertyNameText(member.name);
-    return name === null
+    if (name === null) {
+      return null;
+    }
+    if (member.body !== undefined) {
+      return createMethodDescriptor(name, className, member, member.body, exported, member);
+    }
+    return hasModifier(member, ts.SyntaxKind.AbstractKeyword)
+      ? {
+          ...createMethodDescriptor(name, className, member, member, exported, member),
+          abstract: true,
+        }
+      : null;
+  }
+  if (ts.isGetAccessorDeclaration(member) && member.body !== undefined) {
+    const name = getPropertyNameText(member.name);
+    if (name === null) {
+      return null;
+    }
+    const setter = setters.get(name);
+    return {
+      ...createMethodDescriptor(name, className, member, member.body, exported, member),
+      getter: true,
+      ...(setter === undefined ? {} : { setter }),
+    };
+  }
+  if (ts.isSetAccessorDeclaration(member) && member.body !== undefined) {
+    const name = getPropertyNameText(member.name);
+    // A setter alone is a node; with a getter it is merged into the getter.
+    return name === null || getters.has(name)
       ? null
-      : createMethodDescriptor(name, className, member, member.body, exported);
+      : createMethodDescriptor(name, className, member, member.body, exported, member);
   }
   if (ts.isPropertyDeclaration(member) && member.initializer !== undefined) {
     const value = unwrapExpression(member.initializer);
     const name = getPropertyNameText(member.name);
     return name !== null && isFunctionExpressionLike(value)
-      ? createMethodDescriptor(name, className, member, value, exported)
+      ? createMethodDescriptor(name, className, member, value, exported, value)
       : null;
   }
   return null;
+}
+
+/**
+ * Describes the method signatures of an interface: calls through the
+ * interface point to them and to their implementations.
+ *
+ * @param declaration - Interface declaration.
+ * @param exported - Whether the interface is exported.
+ * @returns One descriptor per method name.
+ */
+function getInterfaceMethodDescriptors(
+  declaration: ts.InterfaceDeclaration,
+  exported: boolean,
+): FunctionDescriptor[] {
+  const descriptors: FunctionDescriptor[] = [];
+  const names = new Set<string>();
+  for (const member of declaration.members) {
+    if (!ts.isMethodSignature(member)) {
+      continue;
+    }
+    const name = getPropertyNameText(member.name);
+    if (name === null || names.has(name)) {
+      continue;
+    }
+    names.add(name);
+    descriptors.push({
+      name,
+      className: declaration.name.text,
+      memberOf: 'interface',
+      functionKind: 'method',
+      declaration: member,
+      body: member,
+      fn: member,
+      exported,
+      abstract: true,
+    });
+  }
+  return descriptors;
 }
 
 /**
@@ -756,38 +884,57 @@ function getCommonJsFunctionDescriptors(
     return [createExpressionDescriptor(name, statement, value, true)];
   }
   if (target.kind === 'module' && ts.isObjectLiteralExpression(value)) {
-    return getObjectLiteralFunctionDescriptors(value);
+    return getObjectLiteralFunctionDescriptors(value, undefined, true);
   }
   return [];
 }
 
 /**
- * Describes functions defined inline in `module.exports = { … }`.
+ * Describes the functions defined inline in an object literal: in
+ * `module.exports = { … }` (named after the property), or in a constant
+ * (named `constant.property`).
  *
- * @param literal - Object literal assigned to `module.exports`.
+ * @param literal - Object literal.
+ * @param objectName - Constant that holds it, if any.
+ * @param exported - Whether the functions are exported.
  * @returns One descriptor per method or function-valued property.
  */
 function getObjectLiteralFunctionDescriptors(
   literal: ts.ObjectLiteralExpression,
+  objectName: string | undefined,
+  exported: boolean,
 ): FunctionDescriptor[] {
+  const owner =
+    objectName === undefined ? {} : { className: objectName, memberOf: 'object' as const };
   const descriptors: FunctionDescriptor[] = [];
+  const names = new Set<string>();
   for (const property of literal.properties) {
+    const name =
+      ts.isMethodDeclaration(property) || ts.isPropertyAssignment(property)
+        ? getPropertyNameText(property.name)
+        : null;
+    if (name === null || names.has(name)) {
+      continue;
+    }
     if (ts.isMethodDeclaration(property) && property.body !== undefined) {
-      const name = getPropertyNameText(property.name);
-      if (name !== null) {
-        descriptors.push({
-          name,
-          functionKind: 'function',
-          declaration: property,
-          body: property.body,
-          exported: true,
-        });
-      }
+      names.add(name);
+      descriptors.push({
+        name,
+        ...owner,
+        functionKind: objectName === undefined ? 'function' : 'method',
+        declaration: property,
+        body: property.body,
+        fn: property,
+        exported,
+      });
     } else if (ts.isPropertyAssignment(property)) {
       const value = unwrapExpression(property.initializer);
-      const name = getPropertyNameText(property.name);
-      if (name !== null && isFunctionExpressionLike(value)) {
-        descriptors.push(createExpressionDescriptor(name, property, value, true));
+      if (isFunctionExpressionLike(value)) {
+        names.add(name);
+        descriptors.push({
+          ...createExpressionDescriptor(name, property, value, exported),
+          ...owner,
+        });
       }
     }
   }
@@ -814,6 +961,7 @@ function createExpressionDescriptor(
     functionKind: getExpressionFunctionKind(value),
     declaration,
     body: value,
+    fn: value,
     exported,
   };
 }
@@ -824,8 +972,9 @@ function createExpressionDescriptor(
  * @param name - Member name.
  * @param className - Enclosing class name.
  * @param declaration - Member node (defines the reported start line).
- * @param body - Member body (scanned for calls).
+ * @param body - Member body (defines the reported end line).
  * @param exported - Whether the class is exported.
+ * @param fn - Signature, parameters and body.
  * @returns The function descriptor.
  */
 function createMethodDescriptor(
@@ -834,20 +983,32 @@ function createMethodDescriptor(
   declaration: ts.Node,
   body: ts.Node,
   exported: boolean,
+  fn: ts.SignatureDeclaration,
 ): FunctionDescriptor {
-  return { name, className, functionKind: 'method', declaration, body, exported };
+  return {
+    name,
+    className,
+    memberOf: 'class',
+    functionKind: 'method',
+    declaration,
+    body,
+    fn,
+    exported,
+  };
 }
 
 /**
- * Converts a descriptor into the final parsed function, including its calls.
+ * Converts a descriptor into the final parsed function.
  *
  * @param descriptor - Function descriptor.
  * @param sourceFile - File that contains the function.
+ * @param typescript - Its TypeScript model (uses, signature).
  * @returns The parsed function.
  */
 function buildParsedFunction(
   descriptor: FunctionDescriptor,
   sourceFile: ts.SourceFile,
+  typescript: ParsedFunction['typescript'],
 ): ParsedFunction {
   const { name, className, functionKind, declaration, body, exported } = descriptor;
   return {
@@ -858,74 +1019,7 @@ function buildParsedFunction(
     line: getStartLine(declaration, sourceFile),
     endLine: getEndLine(body, sourceFile),
     exported,
-    calls: collectCalls(body, sourceFile),
+    calls: [],
+    ...(typescript === undefined ? {} : { typescript }),
   };
-}
-
-// ---------------------------------------------------------------------------
-// Calls
-// ---------------------------------------------------------------------------
-
-/**
- * Collects the call sites inside a function body, including nested closures.
- *
- * @param body - Function body (or expression body of an arrow function).
- * @param sourceFile - File that contains the body.
- * @returns Recognized calls in source order.
- */
-function collectCalls(body: ts.Node, sourceFile: ts.SourceFile): ParsedCall[] {
-  const calls: ParsedCall[] = [];
-  visitCalls(body, sourceFile, calls);
-  return calls;
-}
-
-/**
- * Depth-first walk that appends every recognized call to `calls`.
- *
- * @param node - Current node.
- * @param sourceFile - File that contains the node.
- * @param calls - Accumulator mutated in place.
- */
-function visitCalls(node: ts.Node, sourceFile: ts.SourceFile, calls: ParsedCall[]): void {
-  if (ts.isCallExpression(node)) {
-    const call = toParsedCall(node, sourceFile);
-    if (call !== null) {
-      calls.push(call);
-    }
-  }
-  ts.forEachChild(node, (child) => {
-    visitCalls(child, sourceFile, calls);
-  });
-}
-
-/**
- * Classifies a call expression.
- *
- * @param call - Call expression.
- * @param sourceFile - File that contains the call.
- * @returns The parsed call, or `null` for shapes the linker cannot resolve
- *   (e.g. `a.b.c()`, `fn()()`, `require()`).
- */
-function toParsedCall(call: ts.CallExpression, sourceFile: ts.SourceFile): ParsedCall | null {
-  const line = getStartLine(call, sourceFile);
-  const callee = unwrapExpression(call.expression);
-
-  if (ts.isIdentifier(callee)) {
-    return callee.text === REQUIRE_IDENTIFIER
-      ? null
-      : { kind: 'identifier', name: callee.text, line };
-  }
-
-  if (ts.isPropertyAccessExpression(callee)) {
-    const name = callee.name.text;
-    const receiver = unwrapExpression(callee.expression);
-    if (receiver.kind === ts.SyntaxKind.ThisKeyword) {
-      return { kind: 'this-member', name, line };
-    }
-    if (ts.isIdentifier(receiver)) {
-      return { kind: 'member', name, receiver: receiver.text, line };
-    }
-  }
-
-  return null;
 }
