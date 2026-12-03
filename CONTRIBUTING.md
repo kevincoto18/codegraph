@@ -172,7 +172,7 @@ Releases are automated through pull requests from `dev` into `main`:
    - `breaking:` — breaking release (`X.0.0`)
    - `chore:`, `docs:`, `ci:`, or `skip:` — no version bump
 2. CI computes the target version from `main`, updates `package.json` and `package-lock.json` on `dev`, and runs all checks against the bumped commit.
-3. Merging to `main` automatically tags `v<version>` (if not already tagged), publishes to the VS Code Marketplace with Trusted Publishing (no token stored), and creates a GitHub release with the `.vsix` attached.
+3. Merging to `main` automatically tags `v<version>` (if not already tagged), packages the `.vsix` once and, in separate jobs, publishes it to the VS Code Marketplace with Trusted Publishing (no token stored), publishes it to [Open VSX](https://open-vsx.org/) (used by Cursor, Windsurf, Antigravity and VSCodium) with the `OVSX_PAT` repository secret, and creates a GitHub release with the `.vsix` attached. A failing job can be re-run alone; **Actions → Publish → Run workflow** on `main` publishes the current version wherever it is still missing.
 4. Update [`CHANGELOG.md`](CHANGELOG.md) manually when preparing release notes. For a local check, `npm run package` builds `codegraph-map-<version>.vsix`.
 
 ## Roadmap

@@ -30,6 +30,9 @@ All notable changes to CodeGraph Map are documented here. The format follows
 
 ### Added
 
+- Also published on [Open VSX](https://open-vsx.org/extension/kcoto18/codegraph-map),
+  so it installs in Cursor, Windsurf, Antigravity, VSCodium and other editors
+  that use it.
 - Showcase samples with ground truth for TypeScript, Java, C# and Go (next to
   the Python one), measured with `just eval <language>` / `just eval-all`.
 
