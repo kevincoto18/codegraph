@@ -6,6 +6,8 @@ All notable changes to CodeGraph Map are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-02
+
 ### Changed
 
 - **Much more precise TypeScript and JavaScript graphs.** Calls are resolved
@@ -133,7 +135,8 @@ First public release.
 - The panel **reopens after a window reload** with the same view.
 - Respects `files.exclude` and `.gitignore`.
 
-[Unreleased]: https://github.com/kevincoto18/codegraph/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/kevincoto18/codegraph/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/kevincoto18/codegraph/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/kevincoto18/codegraph/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/kevincoto18/codegraph/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/kevincoto18/codegraph/releases/tag/v0.1.0
